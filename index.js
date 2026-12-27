@@ -9,6 +9,7 @@ const panel=$('#gd-panel'),toggle=$('#gd-toggle'),input=$('#send_textarea')
 let page=-1,active=true
 if(!demo)$('#sheld')?.insertAdjacentHTML('afterbegin','<div id="gd-title" hidden></div>')
 function clock(){
+ if(document.hidden||!active)return
  const t=new Date()
  $('#gd-bar span').textContent=t.toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'})+'　·　'+t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
  const c=window.SillyTavern?.getContext?.()
@@ -152,7 +153,8 @@ function gardenEntrance(){
  veil.className='gd-bloom'
  veil.setAttribute('aria-hidden','true')
  veil.innerHTML='<div class="gd-rays"></div><div class="gd-seal"><em>G</em></div><div class="gd-bookname">花 园<small>THE GARDEN OF ALL THINGS</small></div>'
- for(let i=0;i<40;i++){
+ const rays=motion.matches?0:matchMedia('(pointer:coarse)').matches?18:40
+ for(let i=0;i<rays;i++){
    const ray=document.createElement('i')
    ray.style.cssText='--angle:'+i*137.508+'deg;--delay:-'+(i*97%1400)+'ms;--length:'+(4+i%8)+'vmax'
    veil.firstChild.append(ray)
@@ -176,135 +178,448 @@ function gardenEntrance(){
    setTimeout(()=>veil.remove(),1100)
  }
 }
+// Only compact summaries cross the worker boundary. No chat bodies in persistent storage.
+function gardenDigest(data){
+ const rows=JSON.parse(new TextDecoder().decode(data))
+ if(!Array.isArray(rows))return null
+ const lines=rows.filter(r=>typeof r?.mes==='string')
+ const reply=[...lines].reverse().find(r=>!r.is_system&&!r.is_user)
+ const user=lines.slice(0,reply?lines.indexOf(reply):lines.length).reverse().find(r=>r.is_user)
+ const bars=[]
+ const step=Math.max(1,Math.ceil(lines.length/84))
+ for(let i=0;i<lines.length;i+=step){
+   let peak=lines[i]
+   for(let j=i+1;j<Math.min(i+step,lines.length);j++)if(lines[j].mes.length>peak.mes.length)peak=lines[j]
+   bars.push((peak.is_user?-1:1)*Math.min(1e6,peak.mes.length))
+ }
+ return {bars,start:rows[0]?.create_date||lines[0]?.send_date,last:lines.at(-1)?.send_date,
+   text:reply?.mes.slice(0,800),you:user?.mes.slice(0,180),name:user?.name?.slice?.(0,32)}
+}
+function gardenPainter(){
+ let pen,timer,points=[],rate=24
+ function frame(){
+   const {width:w,height:h}=pen.canvas
+   pen.clearRect(0,0,w,h)
+   const t=performance.now()/1000
+   for(const p of points){
+     const a=(t*p.speed+p.phase)%1
+     const x=w*(p.side+p.depth*Math.sin(t*.54+p.phase*20))
+     const y=h*(.94-.86*a)
+     pen.save();pen.translate(x,y);pen.rotate(p.phase*8+t*.28)
+     pen.globalAlpha=.65*Math.sin(Math.PI*a);pen.fillStyle=p.color
+     pen.beginPath();pen.ellipse(0,0,p.r,p.r*2.3,0,0,Math.PI*2);pen.fill();pen.restore()
+   }
+   timer=setTimeout(frame,1000/rate)
+ }
+ self.onmessage=async({data:d})=>{
+   if(d.kind==='photo'){
+     try{
+       const bitmap=await createImageBitmap(d.blob,{resizeWidth:d.width,resizeQuality:'medium'})
+       self.postMessage({photo:d.id,bitmap},[bitmap])
+     }catch{self.postMessage({photo:d.id})}
+     return
+   }
+   if(d.kind==='summary'){
+     try{self.postMessage({id:d.id,result:gardenDigest(d.body)})}catch{self.postMessage({id:d.id,result:null})}
+     return
+   }
+   if(d.kind==='init'){
+     pen=d.canvas.getContext('2d')
+     if(!pen)throw Error('Canvas unavailable')
+     rate=d.low?15:24
+     points=Array.from({length:d.low?18:32},(_,i)=>({side:i%2?.8:.2,depth:.05+Math.random()*.13,
+       r:1+Math.random()*2.6,color:i%3?'#bc9761':'#b46169',phase:Math.random(),speed:.08+Math.random()*.09}))
+   }
+   clearTimeout(timer)
+   if(d.run&&pen)frame()
+ }
+}
+async function gardenRead(response,max){
+ if(!response.ok||Number(response.headers.get('content-length'))>max){await response.body?.cancel();return}
+ const reader=response.body?.getReader()
+ if(!reader)return
+ const pieces=[];let size=0
+ for(;;){
+   const {value,done}=await reader.read()
+   if(done)break
+   size+=value.byteLength
+   if(size>max){await reader.cancel();return}
+   pieces.push(value)
+ }
+ return new Blob(pieces)
+}
 function gardenLibrary(){
- const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const chat=$('#chat')
  if(!chat)return
+ const ctx=()=>window.SillyTavern?.getContext?.()||{}
+ const low=/Android|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
+ const save=()=>navigator.connection?.saveData||/^(slow-)?2g$/.test(navigator.connection?.effectiveType)
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const home=document.createElement('main')
- home.id='gd-library'
- home.setAttribute('aria-label','花园书房')
- home.hidden=true
+ home.id='gd-library';home.hidden=true;home.setAttribute('aria-label','花园书房')
  home.innerHTML=`
- <section class="gd-shelf"><header><small>RÉCENTS</small><h2>最近阅读</h2></header><div class="gd-list"></div><button data-act="original">全部记录与管理　↗</button></section>
+ <section class="gd-shelf"><header><small>RÉCENTS</small><h2>最近阅读 <span class="gd-total"></span><button data-act="batch">多选</button></h2></header>
+ <div class="gd-list"></div><footer><button data-act="original">全部记录与管理　↗</button><button data-act="all" hidden>全选</button><button data-act="review" hidden>查看所选</button></footer></section>
  <section class="gd-feature"><div class="gd-portrait"><div class="gd-halo"></div><div class="gd-plane"><div class="gd-art"></div></div><div class="gd-dust"></div></div>
- <h1></h1><div class="gd-go"><button data-act="resume">继续阅读</button><button data-act="cards">角色库</button><button data-act="temp">临时聊天</button></div></section>
- <section class="gd-shelf gd-archive"><header><small>ARCHIVES</small><h2>存档</h2></header><div class="gd-saves"></div><div class="gd-excerpt"><small></small><p></p></div></section>`
+ <h1></h1><small class="gd-sub"></small><div class="gd-go"><button data-act="resume">继续阅读</button><button data-act="cards">角色库</button><button data-act="temp">临时聊天</button></div></section>
+ <section class="gd-shelf gd-archive"><header><small>ARCHIVES</small><h2>存档 <button data-act="switch" hidden>切换存档</button></h2></header>
+ <div class="gd-saves" hidden></div>
+ <div class="gd-summary"><dl><dt>楼层</dt><dd></dd><dt>上次</dt><dd></dd><dt>开始</dt><dd></dd><dt>存档</dt><dd></dd></dl>
+ <div class="gd-wave" role="img" aria-label="各楼消息长度，玫瑰色为你的发言，金色为角色发言"></div>
+ <div class="gd-excerpt"><small></small><p></p><strong></strong><p></p></div></div>
+ <footer><button data-act="pin">置顶</button><button data-act="rename">重命名</button><button data-act="delete">删除</button></footer></section>`
  b.append(home)
- const q=s=>home.querySelector(s)
- const portrait=q('.gd-portrait'),plane=q('.gd-plane'),art=q('.gd-art')
+ const q=s=>home.querySelector(s),act=k=>q('[data-act="'+k+'"]')
+ const art=q('.gd-art'),plane=q('.gd-plane'),portrait=q('.gd-portrait'),dust=q('.gd-dust')
+ const list=q('.gd-list'),saves=q('.gd-saves'),meta=q('dl').querySelectorAll('dd'),excerpt=q('.gd-excerpt').children
  const get=(e,s)=>e.querySelector(s)?.textContent.trim()||''
- const title=e=>get(e,'.characterName')||e.dataset.avatar?.replace(/\.png$/i,'')||'未命名'
- const list=q('.gd-list'),saves=q('.gd-saves')
- let root,selected,timer,swap=0,chosen='',original=false
- const dots=q('.gd-dust')
- for(let i=0;i<20;i++){
-   const d=document.createElement('i')
-   d.style.cssText='left:'+((i*37)%98)+'%;top:'+((i*61)%98)+'%;animation-delay:-'+(i*.71)+'s'
-   dots.append(d)
+ const trim=s=>String(s||'').slice(0,800).replace(/<[^>]*>|\[The (?:message|chat) is empty\]/gi,'').replace(/\s+/g,' ').trim()
+ const nativeActions={pin:'.pinChat',rename:'.renameChat',delete:'.deleteChat'}
+ const cache=new Map(),warmed=new Set(),checks=new Set(),expanded=new Set()
+ let photoId=0,root,original=false,selected,items=[],batch=false,review=false,hover,request,warmTimer,previewTimer,photoTimer,flight,worker,serial=0,painting=false,cover='',imageRequest,frame=0,unavailable=false
+ const visible=()=>!home.hidden&&!document.hidden&&panel.inert&&active&&!document.querySelector('dialog[open]')
+ function stopWorker(){
+   worker?.terminate();worker=null;painting=false;dust.replaceChildren()
+ }
+ function paint(){
+   if(!visible()||motion.matches){
+     if(painting)worker?.postMessage({run:false})
+     painting=false;return
+   }
+   if(painting||unavailable||!root?.querySelector('.recentChat')||!window.Worker||!HTMLCanvasElement.prototype.transferControlToOffscreen)return
+   try{
+     if(!worker){
+       const url=URL.createObjectURL(new Blob([gardenDigest.toString(),'\n(',gardenPainter.toString(),')()'],{type:'text/javascript'}))
+       try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+       worker.onerror=()=>{unavailable=true;stopWorker()}
+       worker.onmessage=({data})=>{
+         if(data.photo!==undefined){putPhoto(data.photo,data.bitmap);return}
+         if(data.id===serial&&data.result&&selected&&visible())apply(selected,data.result)
+       }
+       const canvas=document.createElement('canvas')
+       canvas.width=low?300:480;canvas.height=low?400:640
+       const off=canvas.transferControlToOffscreen()
+       dust.replaceChildren(canvas)
+       worker.postMessage({kind:'init',canvas:off,low,run:true},[off])
+     }else worker.postMessage({run:true})
+     painting=true
+   }catch{unavailable=true;stopWorker()}
+ }
+ const momentOf=v=>{
+   if(!v)return null
+   const m=String(v).match(/(20\d\d)[年./-](\d{1,2})[月./-](\d{1,2})(?:日)?(?:[ @T_-]+)(\d{1,2})(?:[时:.\-]|h\s*)(\d{2})/)
+   if(m&&!/T.*(Z|[+-]\d\d:?\d\d)$/.test(v)&&!/[AP]M/i.test(v))return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5])
+   if(typeof v==='number'||/^\d{13}$/.test(v))return new Date(+v)
+   try{const f=window.SillyTavern?.libs?.moment
+     if(f){const t=f(v,['LL LT','LLL','LLLL',f.ISO_8601],f.locale(),true);if(t.isValid())return t.toDate()}
+   }catch{}
+   if(!/\d{4}/.test(v))return null
+   const time=Date.parse(v);return Number.isFinite(time)?new Date(time):null
+ }
+ function ago(date,fallback){
+   if(!date)return fallback||'—'
+   const min=Math.floor((Date.now()-date)/60000)
+   if(min<1)return '刚刚'
+   return min<60?min+' 分钟前':min<1440?Math.floor(min/60)+' 小时前':min<43200?Math.floor(min/1440)+' 天前':date.toLocaleDateString('zh-CN')
+ }
+ function shortDate(date){
+   return date?date.toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'—'
+ }
+ function read(el){
+   const {avatar,group,file}=el.dataset,groupChat=el.classList.contains('group')||!!group
+   const name=get(el,'.characterName')||avatar?.replace(/\.png$/i,'')||'未命名'
+   const key=JSON.stringify([avatar,group,file]),count=parseInt(get(el,'.counterBlock small'),10)
+   const size=get(el,'.fileSize').match(/([\d.]+)\s*([KMG]?)i?B/i)
+   const bytes=size?+size[1]*1024**['','K','M','G'].indexOf(size[2].toUpperCase()):Infinity
+   const date=el.querySelector('.chatDate')?.title
+   return {el,key,avatar,groupChat,file,name,bytes,pinned:!!el.querySelector('.recentChatPinned,.pinChat.active'),
+     stamp:key+date+count+bytes,card:groupChat?'g'+group:'a'+(avatar||name),when:ago(momentOf(date),get(el,'.chatDate')),
+     floor:Number.isFinite(count)?Math.max(0,count-1):null,preview:trim(get(el,'.chatMessage'))}
+ }
+ function putPhoto(id,bitmap){
+   if(!bitmap)return
+   try{
+     if(id!==photoId||imageRequest?.signal.aborted||!visible())return
+     const canvas=document.createElement('canvas')
+     canvas.width=bitmap.width;canvas.height=Math.min(canvas.width*2,bitmap.height)
+     const context=canvas.getContext('2d')
+     if(!context)return
+     context.drawImage(bitmap,0,0)
+     art.replaceChildren(canvas)
+   }finally{bitmap.close()}
  }
  function draw(item){
-   const ticket=++swap
-   clearTimeout(timer)
-   art.replaceChildren()
-   art.dataset.letter=item?Array.from(title(item))[0]:'G'
-   if(!item)return
-   const preview=item.querySelector('.avatar img')?.src
-   function picture(url){
-     const img=new Image()
-     img.decoding='async';img.alt=''
-     img.onload=()=>{
-       if(ticket!==swap||home.hidden||(!img.dataset.full&&art.querySelector('[data-full]')))return
-       art.replaceChildren(img)
+   if(cover===item.card&&art.firstChild)return
+   cover=item.card;clearTimeout(photoTimer);imageRequest?.abort();art.replaceChildren()
+   art.dataset.letter=Array.from(item.name)[0]||'G'
+   const preview=item.el.querySelector('.avatar img')?.src
+   if(preview){const img=new Image();img.alt='';img.decoding='async';img.onerror=()=>img.remove();img.src=preview;art.append(img)}
+   if(!item.avatar||item.groupChat||save()||item.avatar==='none')return
+   const id=++photoId,control=imageRequest=new AbortController()
+   photoTimer=setTimeout(async()=>{
+     if(!visible()||control.signal.aborted)return
+     try{
+       const response=await fetch('/characters/'+encodeURIComponent(item.avatar),{signal:control.signal,priority:'low',cache:'force-cache'})
+       const blob=await gardenRead(response,(low?6:12)*1048576)
+       if(!blob||control.signal.aborted)return
+       const width=low?420:680
+       // Bound decoded PNG pixels as well as transfer size, even when metadata compresses well.
+       if(blob.size>=24){
+         const png=new DataView(await blob.slice(0,24).arrayBuffer())
+         if(png.getUint32(0)===0x89504e47){
+           const w=png.getUint32(16),h=png.getUint32(20)
+           if(!w||!h||w*h>(low?10:24)*1e6||h>w*5||w>h*5)return
+         }
+       }
+       if(control.signal.aborted||!visible())return
+       if(worker)worker.postMessage({kind:'photo',id,blob,width})
+       else putPhoto(id,await createImageBitmap(blob,{resizeWidth:width,resizeQuality:'medium'}))
+     }catch{}
+   },low?380:225)
+ }
+ function cancelReads(){
+   serial++;clearTimeout(hover);clearTimeout(warmTimer);clearTimeout(previewTimer);request?.abort()
+ }
+ function warm(item){
+   if(item.groupChat||!item.avatar||save()||warmed.size>=(low?1:2)||warmed.has(item.avatar))return
+   warmTimer=setTimeout(()=>{
+     if(!visible()||selected!==item||flight||save()||warmed.size>=(low?1:2)||warmed.has(item.avatar))return
+     const c=ctx(),idx=c.characters?.findIndex(v=>v?.avatar===item.avatar)
+     if(idx==null||idx<0||!c.characters[idx].shallow||typeof c.unshallowCharacter!=='function')return
+     warmed.add(item.avatar)
+     const pending=Promise.resolve().then(()=>c.unshallowCharacter(idx)).catch(()=>{}).finally(()=>{flight=null})
+     flight={avatar:item.avatar,pending}
+   },low?1650:1200)
+ }
+ function summary(item){
+   const id=serial
+   if(cache.has(item.stamp)){apply(item,cache.get(item.stamp));return}
+   if(!item.file||(!worker&&item.bytes>245760)||save()||(!item.avatar&&!item.groupChat)||item.bytes>(low?1:3)*1048576)return
+   previewTimer=setTimeout(async()=>{
+     if(!visible()||id!==serial||!ctx().getRequestHeaders)return
+     const signal=(request=new AbortController()).signal
+     try{
+       const body=item.groupChat?{id:item.file}:{avatar_url:item.avatar,file_name:item.file,ch_name:item.name}
+       const res=await fetch(item.groupChat?'/api/chats/group/get':'/api/chats/get',{body:JSON.stringify(body),method:'POST',headers:ctx().getRequestHeaders(),signal,priority:'low'})
+       const blob=await gardenRead(res,(low?1.25:3.5)*1048576)
+       if(!blob||id!==serial)return
+       const buf=await blob.arrayBuffer()
+       if(!visible()||id!==serial)return
+       if(worker)worker.postMessage({kind:'summary',id,body:buf},[buf])
+       else if(buf.byteLength<=262144){const info=gardenDigest(buf);if(info)apply(item,info)}
+     }catch{}
+   },low?680:420)
+ }
+ function wave(bars){
+   const el=q('.gd-wave');el.replaceChildren()
+   el.hidden=!bars?.length
+   if(!bars?.length)return
+   const high=Math.max(1,...bars.map(Math.abs))
+   const frag=document.createDocumentFragment()
+   for(const v of bars){
+     const bar=document.createElement('i')
+     bar.style.height=(5+88*Math.sqrt(Math.abs(v)/high))+'%'
+     if(v<0)bar.className='gd-you'
+     frag.append(bar)
+   }
+   el.append(frag)
+ }
+ function apply(item,info){
+   if(item!==selected||!root?.isConnected)return
+   if(info){
+     cache.set(item.stamp,info)
+     if(cache.size>10)cache.delete(cache.keys().next().value)
+   }
+   const when=ago(momentOf(info?.last),item.when)
+   if(info?.last)item.button.children[1].textContent=[when,item.preview.slice(0,90)].filter(Boolean).join(' · ')
+   const start=momentOf(info?.start)||momentOf(item.file?.replace(item.name,'').trim())
+   meta[0].textContent=item.floor==null?'—':item.floor+' 楼'
+   meta[1].textContent=when;meta[2].textContent=shortDate(start)
+   meta[3].textContent=item.file||'—';meta[3].title=item.file||''
+   q('.gd-sub').textContent=[item.floor==null?'':'第 '+item.floor+' 楼',when].filter(Boolean).join('　·　')
+   wave(info?.bars)
+   excerpt[0].textContent=info?.you?info.name||'我':''
+   excerpt[1].textContent=trim(info?.you).slice(0,96)
+   excerpt[2].textContent=item.name
+   excerpt[3].textContent=(trim(info?.text)||item.preview||'（无文字内容）').slice(0,340)
+   q('.gd-summary').scrollTop=0
+ }
+ function pick(item,force=false){
+   if(!item||item.button.hidden||(!force&&selected===item))return
+   const keepPicker=!force&&!saves.hidden&&selected?.card===item.card
+   cancelReads();selected=item
+   for(const row of items){
+     if(row.button.matches('[aria-pressed=true]')&&row!==item)row.button.setAttribute('aria-pressed','false')
+   }
+   item.button.setAttribute('aria-pressed','true')
+   q('h1').textContent=item.name
+   act('pin').textContent=item.pinned?'取消置顶':'置顶'
+   for(const [k,s] of Object.entries(nativeActions))act(k).disabled=!item.el.querySelector(s)
+   const group=items.filter(x=>x.card===item.card)
+   act('switch').hidden=group.length<2||batch
+   if(keepPicker){
+     group.forEach((r,i)=>saves.children[i]?.setAttribute('aria-pressed',String(r===item)))
+   }else{
+     saves.hidden=true;saves.replaceChildren()
+     act('switch').textContent=group.length+' 份存档 ▾'
+     for(const row of group){
+       const btn=document.createElement('button')
+       btn.textContent=row.file;btn.setAttribute('aria-pressed',String(row===item))
+       const choose=()=>{
+         if(row.child&&!batch){expanded.add(row.card);batchUI()}
+         pick(row)
+       }
+       btn.onpointerenter=e=>{
+         clearTimeout(hover)
+         if(e.pointerType==='mouse')hover=setTimeout(choose,105)
+       }
+       btn.onpointerleave=()=>clearTimeout(hover)
+       btn.onclick=()=>{clearTimeout(hover);choose();saves.hidden=true}
+       saves.append(btn)
      }
-     if(url!==preview)img.dataset.full='1'
-     img.src=url
    }
-   if(preview)picture(preview)
-   const avatar=item.dataset.avatar
-   if(avatar&&avatar!=='none'&&!item.classList.contains('group')){
-     timer=setTimeout(()=>picture('/characters/'+encodeURIComponent(avatar)),220)
+   apply(item);if(visible()){draw(item);summary(item);warm(item)}
+ }
+ function batchUI(){
+   home.classList.toggle('gd-batch',batch)
+   act('switch').hidden=batch||items.filter(x=>x.card===selected?.card).length<2
+   if(batch)saves.hidden=true
+   act('batch').textContent=batch?'完成':'多选'
+   act('original').hidden=batch;act('all').hidden=act('review').hidden=!batch
+   act('all').textContent=checks.size===items.length?'取消全选':'全选'
+   act('review').textContent=review?'显示全部':'查看所选 ('+checks.size+')'
+   act('review').disabled=!checks.size&&!review
+   for(const item of items){
+     item.button.hidden=batch?review&&!checks.has(item.key):item.child&&!expanded.has(item.card)
+     if(item.fold){
+       item.fold.hidden=batch
+       item.fold.setAttribute('aria-expanded',String(expanded.has(item.card)))
+       item.fold.textContent=item.count+(expanded.has(item.card)?' ▴':' ▾')
+     }
+     item.button.classList.toggle('gd-marked',checks.has(item.key))
    }
- }
- function entry(parent,name,detail,action){
-   const button=document.createElement('button')
-   const text=document.createElement('span'),note=document.createElement('small')
-   text.textContent=name;text.title=name;note.textContent=detail
-   button.append(text,note);button.onclick=action;parent.append(button)
-   return button
- }
- function highlight(parent,button){
-   for(const el of parent.children)el.setAttribute('aria-pressed',String(el===button))
- }
- function pick(item,btn){
-   selected=item;highlight(saves,btn)
-   const count=get(item,'.counterBlock small')
-   q('.gd-excerpt small').textContent=[get(item,'.chatDate'),count&&count+' 条消息',get(item,'.fileSize')].filter(Boolean).join(' · ')
-   q('.gd-excerpt p').textContent=get(item,'.chatMessage').slice(0,220)
+   if(selected?.button.hidden)pick(items.find(r=>r.card===selected.card&&!r.button.hidden)||items.find(r=>!r.button.hidden))
  }
  function fill(){
+   const last=selected?.key
    const groups=new Map()
-   for(const el of root.querySelectorAll('.recentChat')){
-     const key=el.classList.contains('group')?'g:'+el.dataset.group:'c:'+(el.dataset.avatar||title(el))
+   for(const row of Array.from(root.querySelectorAll('.recentChat'),read)){
+     const key=row.pinned?'p'+row.key:row.card
      if(!groups.has(key))groups.set(key,[])
-     groups.get(key).push(el)
+     const group=groups.get(key)
+     row.child=!!group.length
+     group.push(row);group[0].count=group.length
    }
-   list.replaceChildren();saves.replaceChildren();selected=null
-   q('[data-act=temp]').hidden=!root.querySelector('.openTemporaryChat')
-   q('[data-act=resume]').hidden=!groups.size
-   q('.gd-excerpt small').textContent='';q('.gd-excerpt p').textContent=''
-   if(!groups.size){
-     q('h1').textContent='从角色库开始';draw(null)
-     list.textContent='暂无最近阅读';return
-   }
-   let first
-   groups.forEach((items,key)=>{
-     const lead=items[0]
-     const choose=()=>{
-       chosen=key;highlight(list,button)
-       q('h1').textContent=title(lead);draw(lead);saves.replaceChildren()
-       for(const item of items){
-         const link=entry(saves,item.dataset.file||title(item),get(item,'.chatDate'),()=>pick(item,link))
-         if(item===lead)pick(item,link)
-       }
-       saves.scrollTop=0
+   items=Array.from(groups.values()).flat()
+   list.replaceChildren();saves.replaceChildren();batch=review=false;checks.clear()
+   q('.gd-total').textContent=items.length+' 个存档'
+   act('temp').hidden=!root.querySelector('.openTemporaryChat')
+   act('resume').hidden=act('batch').hidden=!items.length
+   q('.gd-archive').hidden=!items.length
+   if(!items.length){selected=null;cover='';q('h1').textContent='从角色库开始';q('.gd-sub').textContent='';art.replaceChildren();art.dataset.letter='G';list.textContent='暂无最近阅读';return}
+   for(const item of items){
+     const btn=item.button=document.createElement('button')
+     btn.innerHTML='<span></span><small></small><em></em>'
+     btn.children[0].textContent=item.child?(item.file||item.name):(item.pinned?'✧  ':'')+item.name
+     if(item.child){
+       btn.className='gd-child'
+       btn.hidden=!expanded.has(item.card)
      }
-     const button=entry(list,title(lead),[get(lead,'.chatDate'),items.length+' 份记录'].filter(Boolean).join(' · '),choose)
-     if(!first||key===chosen)first=choose
-   })
-   first()
+     btn.children[1].textContent=[item.when,item.preview.slice(0,90)].filter(Boolean).join(' · ')
+     btn.children[2].textContent=item.floor==null?'':item.floor+' 楼'
+     btn.title=item.file||item.name
+     btn.onpointerenter=e=>{
+       clearTimeout(hover)
+       if(e.pointerType==='mouse'&&!batch)hover=setTimeout(()=>pick(item),105)
+     }
+     btn.onpointerleave=()=>clearTimeout(hover)
+     btn.onclick=()=>{
+       if(batch&&!review){if(checks.has(item.key))checks.delete(item.key);else checks.add(item.key);batchUI()}
+       pick(item)
+     }
+     btn.onfocus=()=>{if(btn.matches(':focus-visible')&&!batch)pick(item)}
+     if(item.count>1){
+       const wrap=document.createElement('div'),fold=item.fold=document.createElement('button')
+       wrap.className='gd-group'
+       fold.className='gd-fold'
+       fold.setAttribute('aria-label',item.name+'的 '+item.count+' 个存档')
+       fold.onclick=()=>{
+         if(expanded.has(item.card))expanded.delete(item.card);else expanded.add(item.card)
+         batchUI()
+       }
+       wrap.append(btn,fold);list.append(wrap)
+     }else list.append(btn)
+   }
+   pick(items.find(r=>r.key===last&&!r.button.hidden)||items[0],true);batchUI()
  }
  function syncHome(){
    const next=chat.querySelector(':scope > .welcomePanel')
-   if(next!==root){root=next;original=false}
+   if(next!==root){root=next;original=false;cache.clear()}
    home.hidden=!root||original||!active
    b.classList.toggle('gd-reading-room',!home.hidden)
-   if(home.hidden){clearTimeout(timer);swap++;art.replaceChildren();return}
-   fill()
+   cancelReads();imageRequest?.abort();clearTimeout(photoTimer);cover=''
+   if(home.hidden){
+     modals.disconnect();stopWorker();art.replaceChildren();cover=''
+     if(!root){expanded.clear();items=[];list.replaceChildren();saves.replaceChildren();selected=null;cache.clear();checks.clear();wave();for(const el of excerpt)el.textContent=''}
+     return
+   }
+   modals.observe(b,{childList:true,attributes:true,attributeFilter:['open'],subtree:true})
+   home.classList.toggle('gd-paused',!visible())
+   paint();fill()
  }
- const watch=new MutationObserver(()=>{if((chat.querySelector(':scope > .welcomePanel')||null)!==(root||null))syncHome()})
- watch.observe(chat,{childList:true})
- new MutationObserver(()=>{if(b.classList.contains('gd-on')!==active)return
-   if(root&&home.hidden===active&&!original)syncHome()
- }).observe(b,{attributes:true,attributeFilter:['class']})
- home.onclick=e=>{
+ new MutationObserver(()=>{if(chat.querySelector(':scope > .welcomePanel')!==root)syncHome()}).observe(chat,{childList:true})
+ new MutationObserver(()=>{if(root&&!original&&home.hidden===active)syncHome()}).observe(b,{attributes:true,attributeFilter:['class']})
+ function pause(){
+   if(home.hidden)return
+   home.classList.toggle('gd-paused',!visible())
+   paint()
+   if(!visible()){cancelReads();imageRequest?.abort();clearTimeout(photoTimer)}
+   else if(selected){cancelReads();if(!art.querySelector('canvas'))cover='';draw(selected);summary(selected);warm(selected)}
+ }
+ document.addEventListener('visibilitychange',pause)
+ motion.addEventListener?.('change',pause)
+ new MutationObserver(pause).observe(panel,{attributes:true,attributeFilter:['inert']})
+ const modals=new MutationObserver(()=>{if(!home.hidden&&home.classList.contains('gd-paused')===visible())pause()})
+ home.onclick=async e=>{
    const key=e.target.closest('[data-act]')?.dataset.act
+   if(!key)return
+   const item=selected
    if(key==='cards'){show(-1);native(8)}
-   if(key==='resume'&&selected?.isConnected)selected.click()
+   if(key==='resume'&&item){
+     cancelReads()
+     if(act('resume').disabled)return
+     if(flight&&flight.avatar===item.avatar){
+       act('resume').disabled=true
+       await Promise.race([flight.pending,new Promise(done=>setTimeout(done,300))])
+       act('resume').disabled=false
+     }
+     if(selected===item&&item.el.isConnected&&!home.hidden&&panel.inert)item.el.click()
+   }
    if(key==='temp')root?.querySelector('.openTemporaryChat')?.click()
    if(key==='original'){original=true;syncHome()}
+   if(key==='switch'){clearTimeout(hover);saves.hidden=!saves.hidden}
+   if(key==='batch'){batch=!batch;review=false;checks.clear();batchUI()}
+   if(key==='all'){review=false;if(checks.size===items.length)checks.clear();else items.forEach(it=>checks.add(it.key));batchUI()}
+   if(key==='review'){review=!review;batchUI()}
+   if(nativeActions[key]&&item?.el.isConnected)item.el.querySelector(nativeActions[key])?.click()
  }
+ act('switch').onpointerenter=e=>{
+   clearTimeout(hover)
+   if(e.pointerType==='mouse')hover=setTimeout(()=>{if(!act('switch').hidden)saves.hidden=false},260)
+ }
+ act('switch').onpointerleave=()=>clearTimeout(hover)
  const back=document.createElement('button')
  back.id='gd-back-library';back.textContent='返回花园书房'
  back.onclick=()=>{original=false;syncHome()}
  $('#sheld').prepend(back)
- let frame=0,x=0,y=0
+ let x=0,y=0
  function move(a,b){
-   if(motion.matches||home.hidden)return
+   if(motion.matches||!visible())return
    x=Math.max(-1,Math.min(1,a));y=Math.max(-1,Math.min(1,b))
    if(!frame)frame=requestAnimationFrame(()=>{
      frame=0
-     plane.style.transform='translate3d('+x*22+'px,'+y*14+'px,0) rotateY('+x*12+'deg) rotateX('+(-y*8)+'deg)'
-     dots.style.transform='translate('+x*36+'px,'+y*25+'px)'
+     plane.style.transform='translate3d('+x*16+'px,'+y*11+'px,0) rotateY('+x*10+'deg) rotateX('+(-y*7)+'deg)'
+     dust.style.transform='translate('+x*26+'px,'+y*18+'px)'
    })
  }
  home.onpointermove=e=>{
@@ -316,6 +631,25 @@ function gardenLibrary(){
  home.onpointerleave=home.onpointercancel=()=>move(0,0)
  portrait.onpointerdown=e=>{if(e.pointerType!=='mouse')portrait.setPointerCapture(e.pointerId)}
  portrait.onpointerup=e=>{if(e.pointerType!=='mouse')move(0,0)}
+ function step(dir){
+   const rows=items.filter(r=>!r.button.hidden)
+   const next=rows[rows.indexOf(selected)+dir]
+   if(next){pick(next);next.button.scrollIntoView({block:'nearest',behavior:'instant'})}
+ }
+ let finger
+ list.addEventListener('touchstart',e=>{finger=e.touches[0]},{passive:true})
+ list.addEventListener('touchend',e=>{
+   const end=e.changedTouches[0]
+   if(!finger||!end||batch)return
+   const dx=end.clientX-finger.clientX,dy=end.clientY-finger.clientY
+   if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1)
+   finger=null
+ },{passive:true})
+ document.addEventListener('keydown',e=>{
+   if(!visible()||e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,textarea,select,[contenteditable=true]'))return
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();step(e.key==='ArrowDown'?1:-1)}
+   if(e.key==='Enter'&&e.target===b&&selected)act('resume').click()
+ })
  syncHome()
 }
 if(!demo){gardenEntrance();gardenLibrary()}
