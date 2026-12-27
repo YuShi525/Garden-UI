@@ -145,4 +145,178 @@ if(demo){
  $('#extensionsMenuButton').onclick=()=>{input.value+='我走到门边，轻轻转动把手。';input.focus()}
  finish();show(1)
 }
+// Garden frontispiece. Keep ST's original welcome entries as the source of truth.
+function gardenEntrance(){
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ const veil=document.createElement('div')
+ veil.className='gd-bloom'
+ veil.setAttribute('aria-hidden','true')
+ veil.innerHTML='<div class="gd-rays"></div><div class="gd-seal"><em>G</em></div><div class="gd-bookname">花 园<small>THE GARDEN OF ALL THINGS</small></div>'
+ for(let i=0;i<40;i++){
+   const ray=document.createElement('i')
+   ray.style.cssText='--angle:'+i*137.508+'deg;--delay:-'+(i*97%1400)+'ms;--length:'+(4+i%8)+'vmax'
+   veil.firstChild.append(ray)
+ }
+ const splash=$('#loader.splash-screen')||$('.splash-screen:has(.splash-logo)')
+ if(splash){
+   splash.append(veil)
+   const watcher=new MutationObserver(()=>{if(!splash.isConnected){
+     watcher.disconnect()
+     if(!motion.matches&&active){
+       b.append(veil)
+       veil.classList.add('gd-leave')
+       setTimeout(()=>veil.remove(),520)
+     }else veil.remove()
+   }})
+   watcher.observe(b,{childList:true,subtree:true})
+   setTimeout(()=>{watcher.disconnect();veil.remove()},12000)
+ }else if(!motion.matches){
+   b.append(veil)
+   veil.classList.add('gd-fast')
+   setTimeout(()=>veil.remove(),1100)
+ }
+}
+function gardenLibrary(){
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ const chat=$('#chat')
+ if(!chat)return
+ const home=document.createElement('main')
+ home.id='gd-library'
+ home.setAttribute('aria-label','花园书房')
+ home.hidden=true
+ home.innerHTML=`
+ <section class="gd-shelf"><header><small>RÉCENTS</small><h2>最近阅读</h2></header><div class="gd-list"></div><button data-act="original">全部记录与管理　↗</button></section>
+ <section class="gd-feature"><div class="gd-portrait"><div class="gd-halo"></div><div class="gd-plane"><div class="gd-art"></div></div><div class="gd-dust"></div></div>
+ <h1></h1><div class="gd-go"><button data-act="resume">继续阅读</button><button data-act="cards">角色库</button><button data-act="temp">临时聊天</button></div></section>
+ <section class="gd-shelf gd-archive"><header><small>ARCHIVES</small><h2>存档</h2></header><div class="gd-saves"></div><div class="gd-excerpt"><small></small><p></p></div></section>`
+ b.append(home)
+ const q=s=>home.querySelector(s)
+ const portrait=q('.gd-portrait'),plane=q('.gd-plane'),art=q('.gd-art')
+ const get=(e,s)=>e.querySelector(s)?.textContent.trim()||''
+ const title=e=>get(e,'.characterName')||e.dataset.avatar?.replace(/\.png$/i,'')||'未命名'
+ const list=q('.gd-list'),saves=q('.gd-saves')
+ let root,selected,timer,swap=0,chosen='',original=false
+ const dots=q('.gd-dust')
+ for(let i=0;i<20;i++){
+   const d=document.createElement('i')
+   d.style.cssText='left:'+((i*37)%98)+'%;top:'+((i*61)%98)+'%;animation-delay:-'+(i*.71)+'s'
+   dots.append(d)
+ }
+ function draw(item){
+   const ticket=++swap
+   clearTimeout(timer)
+   art.replaceChildren()
+   art.dataset.letter=item?Array.from(title(item))[0]:'G'
+   if(!item)return
+   const preview=item.querySelector('.avatar img')?.src
+   function picture(url){
+     const img=new Image()
+     img.decoding='async';img.alt=''
+     img.onload=()=>{
+       if(ticket!==swap||home.hidden||(!img.dataset.full&&art.querySelector('[data-full]')))return
+       art.replaceChildren(img)
+     }
+     if(url!==preview)img.dataset.full='1'
+     img.src=url
+   }
+   if(preview)picture(preview)
+   const avatar=item.dataset.avatar
+   if(avatar&&avatar!=='none'&&!item.classList.contains('group')){
+     timer=setTimeout(()=>picture('/characters/'+encodeURIComponent(avatar)),220)
+   }
+ }
+ function entry(parent,name,detail,action){
+   const button=document.createElement('button')
+   const text=document.createElement('span'),note=document.createElement('small')
+   text.textContent=name;text.title=name;note.textContent=detail
+   button.append(text,note);button.onclick=action;parent.append(button)
+   return button
+ }
+ function highlight(parent,button){
+   for(const el of parent.children)el.setAttribute('aria-pressed',String(el===button))
+ }
+ function pick(item,btn){
+   selected=item;highlight(saves,btn)
+   const count=get(item,'.counterBlock small')
+   q('.gd-excerpt small').textContent=[get(item,'.chatDate'),count&&count+' 条消息',get(item,'.fileSize')].filter(Boolean).join(' · ')
+   q('.gd-excerpt p').textContent=get(item,'.chatMessage').slice(0,220)
+ }
+ function fill(){
+   const groups=new Map()
+   for(const el of root.querySelectorAll('.recentChat')){
+     const key=el.classList.contains('group')?'g:'+el.dataset.group:'c:'+(el.dataset.avatar||title(el))
+     if(!groups.has(key))groups.set(key,[])
+     groups.get(key).push(el)
+   }
+   list.replaceChildren();saves.replaceChildren();selected=null
+   q('[data-act=temp]').hidden=!root.querySelector('.openTemporaryChat')
+   q('[data-act=resume]').hidden=!groups.size
+   q('.gd-excerpt small').textContent='';q('.gd-excerpt p').textContent=''
+   if(!groups.size){
+     q('h1').textContent='从角色库开始';draw(null)
+     list.textContent='暂无最近阅读';return
+   }
+   let first
+   groups.forEach((items,key)=>{
+     const lead=items[0]
+     const choose=()=>{
+       chosen=key;highlight(list,button)
+       q('h1').textContent=title(lead);draw(lead);saves.replaceChildren()
+       for(const item of items){
+         const link=entry(saves,item.dataset.file||title(item),get(item,'.chatDate'),()=>pick(item,link))
+         if(item===lead)pick(item,link)
+       }
+       saves.scrollTop=0
+     }
+     const button=entry(list,title(lead),[get(lead,'.chatDate'),items.length+' 份记录'].filter(Boolean).join(' · '),choose)
+     if(!first||key===chosen)first=choose
+   })
+   first()
+ }
+ function syncHome(){
+   const next=chat.querySelector(':scope > .welcomePanel')
+   if(next!==root){root=next;original=false}
+   home.hidden=!root||original||!active
+   b.classList.toggle('gd-reading-room',!home.hidden)
+   if(home.hidden){clearTimeout(timer);swap++;art.replaceChildren();return}
+   fill()
+ }
+ const watch=new MutationObserver(()=>{if((chat.querySelector(':scope > .welcomePanel')||null)!==(root||null))syncHome()})
+ watch.observe(chat,{childList:true})
+ new MutationObserver(()=>{if(b.classList.contains('gd-on')!==active)return
+   if(root&&home.hidden===active&&!original)syncHome()
+ }).observe(b,{attributes:true,attributeFilter:['class']})
+ home.onclick=e=>{
+   const key=e.target.closest('[data-act]')?.dataset.act
+   if(key==='cards'){show(-1);native(8)}
+   if(key==='resume'&&selected?.isConnected)selected.click()
+   if(key==='temp')root?.querySelector('.openTemporaryChat')?.click()
+   if(key==='original'){original=true;syncHome()}
+ }
+ const back=document.createElement('button')
+ back.id='gd-back-library';back.textContent='返回花园书房'
+ back.onclick=()=>{original=false;syncHome()}
+ $('#sheld').prepend(back)
+ let frame=0,x=0,y=0
+ function move(a,b){
+   if(motion.matches||home.hidden)return
+   x=Math.max(-1,Math.min(1,a));y=Math.max(-1,Math.min(1,b))
+   if(!frame)frame=requestAnimationFrame(()=>{
+     frame=0
+     plane.style.transform='translate3d('+x*22+'px,'+y*14+'px,0) rotateY('+x*12+'deg) rotateX('+(-y*8)+'deg)'
+     dots.style.transform='translate('+x*36+'px,'+y*25+'px)'
+   })
+ }
+ home.onpointermove=e=>{
+   const touch=e.pointerType!=='mouse'
+   if(touch&&!portrait.contains(e.target))return
+   const r=(touch?portrait:home).getBoundingClientRect()
+   move((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1)
+ }
+ home.onpointerleave=home.onpointercancel=()=>move(0,0)
+ portrait.onpointerdown=e=>{if(e.pointerType!=='mouse')portrait.setPointerCapture(e.pointerId)}
+ portrait.onpointerup=e=>{if(e.pointerType!=='mouse')move(0,0)}
+ syncHome()
+}
+if(!demo){gardenEntrance();gardenLibrary()}
 })()
