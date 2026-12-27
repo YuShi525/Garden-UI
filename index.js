@@ -838,6 +838,39 @@ function userToolbar(el,signal){
  return ()=>bar.remove()
 }
 
+// SillyTavern sends a drawer click before selecting the linked book.
+// Route that click through Garden, leaving the source button's native
+// binding dialog, long press and embedded-book import untouched.
+function linkWorldDrawer(i,el){
+ const icon=$(refs[3]),world=document.getElementById(ids[3])
+ if(!icon||!world||!$('#top-settings-holder')?.contains(world))return ()=>{}
+ function route(event){
+   if(!active||panel.inert||current?.el!==el||page!==i)return
+   event.preventDefault()
+   event.stopPropagation()
+   const chapter=el.querySelector('.gd-chapters button[aria-expanded=true]')?.textContent
+   const offset=el.scrollTop
+   native(3)
+   if(current?.el!==world)return
+   const back=panel.querySelector('.gd-cap button')
+   back.setAttribute('aria-label','返回'+names[i])
+   back.onclick=()=>{
+     native(i)
+     if(current?.el!==el)return
+     if(chapter)Array.from(el.querySelectorAll('.gd-chapters button')).find(x=>x.textContent===chapter)?.click()
+     el.scrollTop=offset
+   }
+ }
+ // Use a direct listener before the native parent drawer toggle.
+ const jq=window.jQuery?.(icon)
+ if(jq){
+   jq.on('click.gardenLinkedBook',route)
+   return ()=>jq.off('click.gardenLinkedBook',route)
+ }
+ icon.addEventListener('click',route)
+ return ()=>icon.removeEventListener('click',route)
+}
+
 function gardenEditor(i,el,icon){
  const ac=new AbortController(),signal=ac.signal
  const pin=!el.classList.contains('pinnedOpen'),pinIcon=!icon.classList.contains('drawerPinnedOpen')
@@ -857,6 +890,7 @@ function gardenEditor(i,el,icon){
  }
  size(false);wide.onclick=()=>size(!b.classList.contains('gd-center'))
  const cleanup=[]
+ if(i===7||i===8)cleanup.push(linkWorldDrawer(i,el))
  if(i===8)cleanup.push(gardenCharacters(el,wide,size,signal))
  el.classList.toggle('gd-classic',classic)
  cleanup.push(()=>{wide.remove();el.classList.remove('gd-classic')})
