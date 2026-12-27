@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const basePrefs={pageHead:true,chatTitle:true,headFloor:true,headTime:true,headTokens:false,midFace:true,midName:true,plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
 for(const variant of ['day','night']){
@@ -32,36 +32,53 @@ function typeset(){
 }
 function chapterText(id,timer,count){
  const parts=[]
- if(prefs.headFloor && /^\d+$/.test(id))parts.push('第 '+id.padStart(3,'0')+' 楼')
+ if(/^\d+$/.test(id))parts.push('第 '+id.padStart(3,'0')+' 楼')
  const secs=parseFloat(timer)
- if(prefs.headTime && Number.isFinite(secs)&&secs>=0){
+ if(Number.isFinite(secs)&&secs>=0){
    const m=Math.floor(secs/60),s=+(secs%60).toFixed(1)
    parts.push((m?m+' 分 ':'')+s+' 秒')
  }
- if(prefs.headTokens && /^\d+$/.test(count))parts.push(Number(count).toLocaleString('en-US')+' Token')
+ if(/^\d+$/.test(count))parts.push(Number(count).toLocaleString('en-US')+' Token')
  return parts.join('  ·  ')
 }
 let chapterKey='',chapterWatch
 function chapters(){
  const on=prefs.pageHead&&b.classList.contains('gd-on'),chat=$('#chat')
- const key=[on,prefs.headFloor,prefs.headTime,prefs.headTokens].join('/')
+ const key=String(on)
  b.classList.toggle('gd-no-title',!prefs.chatTitle)
  b.classList.toggle('gd-mid-face',prefs.midFace)
  b.classList.toggle('gd-mid-name',prefs.midName)
  if(!chat||chapterKey===key)return
  chapterKey=key
  chapterWatch?.disconnect()
- if(!on){chat.querySelectorAll(':scope > .mes[data-gd-head]').forEach(n=>n.removeAttribute('data-gd-head'));return}
+ if(!on){
+   chat.querySelectorAll(':scope > .mes[data-gd-head]').forEach(n=>{
+     n.removeAttribute('data-gd-head');n.querySelector(':scope > .gd-floret')?.remove()
+   })
+   return
+ }
  function draw(row){
    if(row?.parentElement!==chat||!row.matches('.mes'))return
    const wrap=row.querySelector(':scope > .mesAvatarWrapper')
    if(!wrap)return
    const read=s=>wrap.querySelector(s)?.textContent.trim()||''
    const label=chapterText(row.getAttribute('mesid')||read('.mesIDDisplay').replace('#',''),read('.mes_timer'),read('.tokenCounterDisplay').replace(/t$/i,''))
-   // Only write metadata. Keep the native message children and their order intact.
-   if(row.dataset.gdHead!==label)row.dataset.gdHead=label
+   let flower=row.querySelector(':scope > .gd-floret')
+   if(!flower){
+     flower=document.createElement('button')
+     flower.type='button';flower.className='gd-floret'
+     flower.setAttribute('aria-expanded','false')
+     row.dataset.gdHead=''
+     row.append(flower)
+   }
+   const info=label||'暂无记录'
+   if(flower.dataset.info!==info){
+     flower.dataset.info=info
+     flower.setAttribute('aria-label','消息详情，'+info)
+   }
  }
  chapterWatch=new MutationObserver(records=>{
+   if(actionTray&&!actionTray.isConnected)dismissTray()
    const rows=new Set()
    for(const r of records){
      if(r.target===chat){for(const n of r.addedNodes)if(n.nodeType===1)rows.add(n)}
@@ -73,6 +90,57 @@ function chapters(){
  Array.from(chat.children).forEach(draw)
  chapterWatch.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['mesid']})
 }
+// Keep the actual ST actions in place, including their native delegated handlers.
+let actionTray
+function dismissTray(){
+ const tray=actionTray
+ if(!tray)return
+ actionTray=null
+ if(tray.matches(':popover-open'))tray.hidePopover()
+ tray.classList.remove('gd-action-tray')
+ tray.removeAttribute('popover')
+ for(const k of ['--gd-x','--gd-y','--gd-tray-width'])tray.style.removeProperty(k)
+}
+function messageTools(event){
+ if(!b.classList.contains('gd-on'))return
+ const flower=event.target.closest('#chat > .mes > .gd-floret')
+ if(flower){
+   flower.setAttribute('aria-expanded',String(flower.getAttribute('aria-expanded')!=='true'))
+   return
+ }
+ const hint=event.target.closest('#chat > .mes > .mes_block > .ch_name > .mes_buttons > .extraMesButtonsHint')
+ if(!hint){
+   if(actionTray?.contains(event.target)){
+     const clicked=actionTray
+     setTimeout(()=>{if(actionTray===clicked)dismissTray()},0)
+   }
+   return
+ }
+ const tray=hint.parentElement.querySelector(':scope > .extraMesButtons')
+ if(!tray?.showPopover||b.classList.contains('expandMessageActions')||tray.classList.contains('visible'))return
+ if(tray.matches(':popover-open')){event.stopPropagation();dismissTray();return}
+ if(tray.hasAttribute('popover'))return
+ const box=hint.getBoundingClientRect()
+ tray.setAttribute('popover','manual')
+ tray.classList.add('gd-action-tray')
+ actionTray=tray
+ try{
+   tray.style.setProperty('--gd-tray-width',Math.min(innerWidth-20,480,hint.closest('.mes').clientWidth-12)+'px')
+   tray.showPopover()
+   const x=Math.max(8,Math.min(innerWidth-tray.offsetWidth-8,box.right-tray.offsetWidth+36))
+   const y=box.bottom+8+tray.offsetHeight<innerHeight?box.bottom+8:Math.max(8,box.top-8-tray.offsetHeight)
+   tray.style.setProperty('--gd-x',x+'px')
+   tray.style.setProperty('--gd-y',y+'px')
+   event.stopPropagation()
+ }catch{dismissTray()}
+}
+$('#chat')?.addEventListener('click',messageTools)
+document.addEventListener('pointerdown',e=>{
+ if(actionTray&&!actionTray.contains(e.target)&&!actionTray.parentElement?.querySelector('.extraMesButtonsHint')?.contains(e.target))dismissTray()
+},true)
+document.addEventListener('keydown',e=>{if(actionTray&&e.key==='Escape'){dismissTray();e.stopPropagation()}},true)
+$('#chat')?.addEventListener('scroll',dismissTray,{passive:true})
+window.addEventListener('resize',dismissTray)
 function palette(){
  chapters()
  b.style.setProperty('--gd-cn',prefs.cn);b.style.setProperty('--gd-en',prefs.en)
@@ -177,10 +245,7 @@ function preferences(){
  })
  host.insertAdjacentHTML('beforeend','<div class="gd-band">消息页眉</div>')
  option('chatTitle','聊天顶部角色标题')
- option('pageHead','花园消息排版','checkbox','关闭可恢复酒馆原有的头像、署名和数据位置。')
- option('headFloor','楼层编号')
- option('headTime','生成耗时','checkbox','超过一分钟显示分和秒。')
- option('headTokens','本条消息 Token 总数','checkbox','只显示酒馆已记录的数据。没有可显示的项目时，以小花分隔。')
+ option('pageHead','花园消息排版','checkbox','点击分隔线的小花查看楼层、生成耗时和本条 Token 数，再点收起。仅显示已记录的数据。')
  option('midFace','头像居中','checkbox','关闭后头像靠左。')
  option('midName','人名居中','checkbox','关闭后人名靠左。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">阅读背景</div>')
@@ -261,7 +326,7 @@ function fitGarden(on){
  }
 }
 function mode(v){if(v&&!gardenVariant)return
- active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
+ dismissTray();active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
 const end=$('#mes_stop'),right=$('#rightSendForm')
 if(end&&right){
  const sync=()=>right.classList.toggle('gd-busy',getComputedStyle(end).display!=='none')
