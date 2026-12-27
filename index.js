@@ -2,22 +2,40 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const defaults={glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
-const prefs={...defaults},settingsEvent='gd-pref-change'
-try{
- const saved=JSON.parse(localStorage.getItem('garden-ui:preferences'))
- for(const k of Object.keys(defaults)){
-   const v=saved?.[k]
-   if(typeof defaults[k]==='number'){
-     if(Number.isInteger(v)&&v>=0&&v<=(k==='blur'?24:100))prefs[k]=v
-     continue
+const basePrefs={wideHeader:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const settingsEvent='gd-pref-change',limits={width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
+const profiles={}
+for(const variant of ['day','night']){
+ const defaults={...basePrefs}
+ if(variant==='night')Object.assign(defaults,{ink:'#f4e7cc',quote:'#efd59f',cn:defaults.nightcn,en:defaults.nighten})
+ const prefs={...defaults}
+ const key='garden-ui:preferences:v8:'+variant
+ try{
+   const old=JSON.parse(localStorage.getItem('garden-ui:preferences'))||{}
+   const saved=JSON.parse(localStorage.getItem(key))||{...old,wall:localStorage.getItem('garden-ui:wallpaper')==='1',...(variant==='night'?{cn:old.nightcn,en:old.nighten}:{})}
+   for(const k of Object.keys(defaults)){
+     const v=saved[k]
+     if(limits[k]){
+       if(Number.isInteger(v)&&v>=limits[k][0]&&v<=limits[k][1])prefs[k]=v
+     }else if(typeof defaults[k]==='boolean'?typeof v==='boolean':k==='quality'?['fine','balanced','light'].includes(v):typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))prefs[k]=v
    }
-   if(typeof defaults[k]==='boolean'?typeof v==='boolean':k==='quality'?['fine','balanced','light'].includes(v):/^#[0-9a-f]{6}$/i.test(v))prefs[k]=v
+ }catch{}
+ profiles[variant]={prefs,defaults,key}
+}
+let {prefs,defaults}=profiles.day
+function typeset(){
+ for(const [key,unit] of [['width','vw'],['size','px'],['spacing','']]){
+   const prop=key==='width'?'--gdwidth':'--gd-text-'+key
+   if(!prefs[key]||!b.classList.contains('gd-on'))b.style.removeProperty(prop)
+   else b.style.setProperty(prop,(key==='spacing'?prefs[key]/100:prefs[key])+unit)
  }
-}catch{}
-function colorKey(k){return gardenVariant==='night'?'night'+k:k}
+}
 function palette(){
- b.style.setProperty('--gd-cn',prefs[colorKey('cn')]);b.style.setProperty('--gd-en',prefs[colorKey('en')])
+ b.style.setProperty('--gd-cn',prefs.cn);b.style.setProperty('--gd-en',prefs.en)
+ typeset()
+ for(const k of ['ink','quote'])b.style.setProperty('--gd-'+k+'-text',prefs[k])
+ b.classList.toggle('gd-full-cap',prefs.wideHeader)
+ b.classList.toggle('gd-wall',prefs.wall)
  b.dataset.gdQuality=prefs.quality
  b.classList.toggle('gd-glass',prefs.glass)
  for(const key of ['blur','wash','paper'])b.style.setProperty('--gd-read-'+key,prefs[key]+(key==='blur'?'px':'%'))
@@ -25,17 +43,17 @@ function palette(){
 palette()
 function commitPref(k,v){
  prefs[k]=v;palette()
- try{localStorage.setItem('garden-ui:preferences',JSON.stringify(prefs))}catch{}
- if(!['glass','blur','wash','paper'].includes(k))b.dispatchEvent(new CustomEvent(settingsEvent,{detail:k}))
+ try{localStorage.setItem(profiles[gardenVariant||'day'].key,JSON.stringify(prefs))}catch{}
+ if(['quality','first','offscreen','rotate','release','scripts'].includes(k))b.dispatchEvent(new CustomEvent(settingsEvent,{detail:k}))
 }
 function preferences(){
- detach();page=4
- panel.innerHTML='<section><div class="gd-cap"><button aria-label="返回用户">‹</button>PERFORMANCE</div><div class="gd-band">性能管理</div></section>'
- panel.querySelector('button').onclick=()=>native(4)
+ detach();page=9
+ panel.innerHTML='<section><div class="gd-cap"><button aria-label="返回设置">‹</button>PERFORMANCE</div><div class="gd-band">性能管理</div></section>'
+ panel.querySelector('button').onclick=()=>show(-1)
  const host=panel.firstChild
  function option(k,name,type='checkbox',note=''){
    const lang=k
-   if(type==='color')k=colorKey(k)
+
    const label=document.createElement('label'),input=document.createElement(type==='select'?'select':'input')
    label.className='gd-row gd-pref';input.dataset.pref=k;input.setAttribute('aria-label',name)
    if(type==='select'){
@@ -43,7 +61,7 @@ function preferences(){
    }else input.type=type
    if(type==='checkbox')input.checked=prefs[k];else input.value=prefs[k]
    input.onchange=()=>commitPref(k,type==='checkbox'?input.checked:input.value)
-   if(type==='color')input.oninput=()=>{b.style.setProperty('--gd-'+lang,input.value)}
+   if(type==='color')input.oninput=()=>{b.style.setProperty('--gd-'+lang+(['ink','quote'].includes(lang)?'-text':''),input.value)}
    label.append(name,input);host.append(label)
    if(note){const hint=document.createElement('p');hint.textContent=note;hint.className='gd-note';host.append(hint)}
    return input
@@ -78,8 +96,34 @@ function preferences(){
    reset.onclick=()=>{for(const input of controls){input.value=defaults[input.dataset.pref];input.onchange()}}
    block.append(reset)
  }
- panel.querySelector('.gd-cap').lastChild.textContent='READING & DISPLAY'
- panel.querySelector('.gd-band').textContent='阅读与显示'
+ panel.querySelector('.gd-cap').lastChild.textContent='PERSONALIZATION'
+ panel.querySelector('.gd-band').textContent='个性化'
+ host.insertAdjacentHTML('beforeend','<p class="gd-note">正在编辑 · 花园·'+(gardenVariant==='night'?'夜':'昼')+'</p>')
+ option('wideHeader','设置页通栏纹理','checkbox','开启后，设置首页的中英文标题共用一张底图，顶部保留窄边。')
+ host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
+ const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,spacing:198})
+ const automatic=autoValues()
+ for(const [key,name,unit] of [['width','正文宽度','%'],['size','正文字号',' px'],['spacing','行间距',' 倍']]){
+   const field=document.createElement('label'),slider=document.createElement('input'),out=document.createElement('output')
+   field.className='gd-slider';slider.type='range';slider.dataset.pref=key
+   slider.min=limits[key][0];slider.max=limits[key][1];slider.value=prefs[key]||automatic[key]
+   slider.setAttribute('aria-label',name)
+   function display(){
+     const raw=Number(slider.value)
+     out.textContent=(prefs[key]?'':'自动 · ')+(key==='spacing'?(raw/100).toFixed(2):raw)+unit
+     slider.setAttribute('aria-valuetext',out.textContent)
+   }
+   slider.oninput=()=>{prefs[key]=Number(slider.value);typeset();display()}
+   slider.onchange=()=>{commitPref(key,Number(slider.value));display()}
+   display();field.append(name,out,slider);host.append(field)
+ }
+ option('ink','普通文字','color');option('quote','引号文字','color')
+ row('恢复正文默认值','↺',()=>{
+   const pos=panel.scrollTop
+   for(const k of ['width','size','spacing','ink','quote'])commitPref(k,defaults[k])
+   preferences();panel.scrollTop=pos
+ })
+ host.insertAdjacentHTML('beforeend','<div class="gd-band">阅读背景</div>')
  readingStyle()
  host.insertAdjacentHTML('beforeend','<div class="gd-band">性能管理</div>')
  option('quality','画面模式','select','精致保留细腻花瓣和高清封面。均衡降低帧率。轻盈停用花瓣、视差和角色预读。')
@@ -113,7 +157,7 @@ function clock(){
 clock();setInterval(clock,2500)
 function close(){detach();panel.inert=true;toggle.textContent='☰';toggle.setAttribute('aria-expanded','false')}
 function mode(v){if(v&&!gardenVariant)return
- active=v;close();b.classList.toggle('gd-on',v);b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
+ active=v;close();b.classList.toggle('gd-on',v);typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
 const end=$('#mes_stop'),right=$('#rightSendForm'),sendBtn=$('#send_but')
 if(end&&right&&sendBtn){
  function sync(){
@@ -140,11 +184,7 @@ function detach(){
  b.classList.remove('gd-detail')
  if(owned&&el.classList.contains('openDrawer')&&!el.classList.contains('pinnedOpen'))icon.click()
 }
-function wallpaper(on){
- b.classList.toggle('gd-wall',on)
- try{localStorage.setItem('garden-ui:wallpaper',on?'1':'0')}catch{}
-}
-try{b.classList.toggle('gd-wall',localStorage.getItem('garden-ui:wallpaper')==='1')}catch{}
+function wallpaper(on){commitPref('wall',on)}
 function native(i){
  const icon=$(refs[i]),el=document.getElementById(ids[i])||icon?.closest('.drawer')?.querySelector('.drawer-content')
  if(!icon||!el||!$('#top-settings-holder')?.contains(el)){
@@ -157,11 +197,6 @@ function native(i){
  page=i
  panel.innerHTML='<section><div class="gd-cap"><button aria-label="返回设置">‹</button>'+titles[i]+'</div><div class="gd-band">'+(i===1?'API 配置':names[i])+'</div></section>'
  panel.querySelector('button').onclick=()=>show(i===1?1:-1)
- if(i===4){
-  const btn=document.createElement('button')
-  btn.textContent='正文 · 性能 · 调色 ›';btn.onclick=preferences
-  panel.querySelector('.gd-band').append(btn)
- }
  if(i===5){
   const btn=document.createElement('button')
   const refresh=()=>{btn.textContent=b.classList.contains('gd-wall')?'恢复花园底图':'显示酒馆背景'}
@@ -199,6 +234,11 @@ function show(i){
  panel.innerHTML=`<section><div class="gd-cap">${i<0?'SETTINGS':'<button aria-label="返回">‹</button>'+(i===1?'API CONNECTIONS':'GARDEN')}</div><div class="gd-band">${i<0?'设置':i===1?'API 配置':names[i]}</div></section>`
  if(i<0){
  names.forEach((n,k)=>{const r=row(n,'›',()=>demo||k===1?show(k):native(k));r.insertAdjacentHTML('afterbegin',svg(icons[k]))})
+ panel.firstChild.classList.add('gd-root-menu')
+ const personalize=document.createElement('button')
+ personalize.className='gd-band gd-personalize';personalize.innerHTML='个性化<span>›</span>'
+ personalize.onclick=preferences;panel.firstChild.append(personalize)
+
 
  }else{
  panel.querySelector('button').onclick=()=>show(-1)
@@ -923,11 +963,14 @@ function gardenThemes(){
      b.querySelectorAll('.gd-bloom').forEach(el=>el.remove())
      return
    }
+   const changed=prefs!==profiles[next].prefs
    gardenVariant=next
+   ;({prefs,defaults}=profiles[next])
    b.classList.toggle('gd-night',next==='night')
    palette()
    if(!active){mode(true);clock()}
-   if(page===4&&!panel.inert&&!current)preferences()
+   if(changed)b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'quality'}))
+   if(page===9&&!panel.inert&&!current)preferences()
  }
  function change(){
    if(menu.value===installing)return
