@@ -141,7 +141,32 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',e=>{if(actionTray&&e.key==='Escape'){dismissTray();e.stopPropagation()}},true)
 $('#chat')?.addEventListener('scroll',dismissTray,{passive:true})
 window.addEventListener('resize',dismissTray)
+// A local tab icon. Removing our link restores the original favicon.
+let gardenIcon
+function tabIcon(){
+ if(!b.classList.contains('gd-on')){gardenIcon?.remove();return}
+ const night=b.classList.contains('gd-night')
+ if(gardenIcon?.isConnected&&gardenIcon.dataset.tone===String(night))return
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=128
+ const ctx=canvas.getContext('2d')
+ if(!ctx)return
+ ctx.scale(2,2)
+ ctx.fillStyle=night?'#182a20':'#f6eadd'
+ ctx.fill(new Path2D('M12 0H52Q64 0 64 12V52Q64 64 52 64H12Q0 64 0 52V12Q0 0 12 0'))
+ ctx.fillStyle=night?'#edd39b':'#772137'
+ // High-contrast G with a crossing botanical stem.
+ ctx.fill(new Path2D('M49 9V25H47C43 5 17 6 17 32C17 49 28 57 41 49V35H34V32H55V35H49V50C31 61 9 54 9 32C9 15 25 4 43 11Q46 13 47 9Z'))
+ ctx.fill(new Path2D('M20 58L40 20L23 58ZM34 32Q24 30 27 19Q36 23 34 32M35 29Q37 19 46 19Q44 27 35 29'))
+ gardenIcon?.remove()
+ gardenIcon=document.createElement('link')
+ gardenIcon.rel='icon';gardenIcon.type='image/png'
+ gardenIcon.dataset.tone=String(night)
+ gardenIcon.href=canvas.toDataURL()
+ document.head.append(gardenIcon)
+}
 function palette(){
+ tabIcon()
  chapters()
  b.style.setProperty('--gd-cn',prefs.cn);b.style.setProperty('--gd-en',prefs.en)
  typeset()
@@ -326,7 +351,7 @@ function fitGarden(on){
  }
 }
 function mode(v){if(v&&!gardenVariant)return
- dismissTray();active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
+ dismissTray();active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);tabIcon();chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
 const end=$('#mes_stop'),right=$('#rightSendForm')
 if(end&&right){
  const sync=()=>right.classList.toggle('gd-busy',getComputedStyle(end).display!=='none')
