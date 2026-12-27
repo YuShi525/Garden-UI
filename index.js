@@ -2,12 +2,16 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const defaults={nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const defaults={glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const prefs={...defaults},settingsEvent='gd-pref-change'
 try{
  const saved=JSON.parse(localStorage.getItem('garden-ui:preferences'))
  for(const k of Object.keys(defaults)){
    const v=saved?.[k]
+   if(typeof defaults[k]==='number'){
+     if(Number.isInteger(v)&&v>=0&&v<=(k==='blur'?24:100))prefs[k]=v
+     continue
+   }
    if(typeof defaults[k]==='boolean'?typeof v==='boolean':k==='quality'?['fine','balanced','light'].includes(v):/^#[0-9a-f]{6}$/i.test(v))prefs[k]=v
  }
 }catch{}
@@ -15,12 +19,14 @@ function colorKey(k){return gardenVariant==='night'?'night'+k:k}
 function palette(){
  b.style.setProperty('--gd-cn',prefs[colorKey('cn')]);b.style.setProperty('--gd-en',prefs[colorKey('en')])
  b.dataset.gdQuality=prefs.quality
+ b.classList.toggle('gd-glass',prefs.glass)
+ for(const key of ['blur','wash','paper'])b.style.setProperty('--gd-read-'+key,prefs[key]+(key==='blur'?'px':'%'))
 }
 palette()
 function commitPref(k,v){
  prefs[k]=v;palette()
  try{localStorage.setItem('garden-ui:preferences',JSON.stringify(prefs))}catch{}
- b.dispatchEvent(new CustomEvent(settingsEvent,{detail:k}))
+ if(!['glass','blur','wash','paper'].includes(k))b.dispatchEvent(new CustomEvent(settingsEvent,{detail:k}))
 }
 function preferences(){
  detach();page=4
@@ -42,6 +48,40 @@ function preferences(){
    if(note){const hint=document.createElement('p');hint.textContent=note;hint.className='gd-note';host.append(hint)}
    return input
  }
+ function readingStyle(){
+   const block=document.createElement('div')
+   block.className='gd-reading-options'
+   const label=document.createElement('label'),choice=document.createElement('select')
+   label.className='gd-row';choice.setAttribute('aria-label','正文样式')
+   choice.add(new Option('原版','original'));choice.add(new Option('雾面','glass'))
+   choice.value=prefs.glass?'glass':'original'
+   label.append('正文样式',choice);host.append(label,block)
+   choice.onchange=()=>{commitPref('glass',choice.value==='glass');block.hidden=!prefs.glass}
+   block.hidden=!prefs.glass
+   block.innerHTML='<p class="gd-note">使用酒馆背景。中央只模糊底图，两侧保持清晰。遮罩越高，背景越淡。手机竖屏时两侧较窄。</p>'
+   const controls=[]
+   for(const [key,name,max,unit] of [['blur','正文背景模糊',24,' px'],['wash','两侧遮罩',100,'%'],['paper','正文底色浓度',100,'%']]){
+     const field=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output')
+     field.className='gd-slider';input.type='range';input.min='0';input.max=max
+     input.value=prefs[key];input.dataset.pref=key;input.setAttribute('aria-label',name)
+     const preview=()=>{
+       out.textContent=input.value+unit
+       input.setAttribute('aria-valuetext',out.textContent)
+       b.style.setProperty('--gd-read-'+key,input.value+(unit==='%'?'%':'px'))
+     }
+     preview();input.oninput=preview
+     input.onchange=()=>{preview();commitPref(key,Number(input.value))}
+     field.append(name,out,input);block.append(field);controls.push(input)
+   }
+   const reset=document.createElement('button')
+   reset.className='gd-row';reset.textContent='恢复雾面默认值　↺'
+   reset.onclick=()=>{for(const input of controls){input.value=defaults[input.dataset.pref];input.onchange()}}
+   block.append(reset)
+ }
+ panel.querySelector('.gd-cap').lastChild.textContent='READING & DISPLAY'
+ panel.querySelector('.gd-band').textContent='阅读与显示'
+ readingStyle()
+ host.insertAdjacentHTML('beforeend','<div class="gd-band">性能管理</div>')
  option('quality','画面模式','select','精致保留细腻花瓣和高清封面。均衡降低帧率。轻盈停用花瓣、视差和角色预读。')
  option('first','进聊天优先显示末屏')
  option('offscreen','减少屏幕外正文绘制','checkbox','仅处理普通文字。若翻页出现跳动，可关闭这两项。')
@@ -119,7 +159,7 @@ function native(i){
  panel.querySelector('button').onclick=()=>show(i===1?1:-1)
  if(i===4){
   const btn=document.createElement('button')
-  btn.textContent='性能管理与调色 ›';btn.onclick=preferences
+  btn.textContent='正文 · 性能 · 调色 ›';btn.onclick=preferences
   panel.querySelector('.gd-band').append(btn)
  }
  if(i===5){
