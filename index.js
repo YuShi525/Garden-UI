@@ -1,6 +1,56 @@
 (()=>{
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
+const defaults={quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const prefs={...defaults},settingsEvent='gd-pref-change'
+try{
+ const saved=JSON.parse(localStorage.getItem('garden-ui:preferences'))
+ for(const k of Object.keys(defaults)){
+   const v=saved?.[k]
+   if(typeof defaults[k]==='boolean'?typeof v==='boolean':k==='quality'?['fine','balanced','light'].includes(v):/^#[0-9a-f]{6}$/i.test(v))prefs[k]=v
+ }
+}catch{}
+function palette(){
+ b.style.setProperty('--gd-cn',prefs.cn);b.style.setProperty('--gd-en',prefs.en)
+ b.dataset.gdQuality=prefs.quality
+}
+palette()
+function commitPref(k,v){
+ prefs[k]=v;palette()
+ try{localStorage.setItem('garden-ui:preferences',JSON.stringify(prefs))}catch{}
+ b.dispatchEvent(new CustomEvent(settingsEvent,{detail:k}))
+}
+function preferences(){
+ detach();page=4
+ panel.innerHTML='<section><div class="gd-cap"><button aria-label="返回用户">‹</button>PERFORMANCE</div><div class="gd-band">性能管理</div></section>'
+ panel.querySelector('button').onclick=()=>native(4)
+ const host=panel.firstChild
+ function option(k,name,type='checkbox',note=''){
+   const label=document.createElement('label'),input=document.createElement(type==='select'?'select':'input')
+   label.className='gd-row gd-pref';input.dataset.pref=k;input.setAttribute('aria-label',name)
+   if(type==='select'){
+     for(const [key,text] of [['fine','精致'],['balanced','均衡'],['light','轻盈']])input.add(new Option(text,key))
+   }else input.type=type
+   if(type==='checkbox')input.checked=prefs[k];else input.value=prefs[k]
+   input.onchange=()=>commitPref(k,type==='checkbox'?input.checked:input.value)
+   if(type==='color')input.oninput=()=>{b.style.setProperty('--gd-'+k,input.value)}
+   label.append(name,input);host.append(label)
+   if(note){const hint=document.createElement('p');hint.textContent=note;hint.className='gd-note';host.append(hint)}
+   return input
+ }
+ option('quality','画面模式','select','精致保留细腻花瓣和高清封面。均衡降低帧率。轻盈停用花瓣、视差和角色预读。')
+ option('first','进聊天优先显示末屏')
+ option('offscreen','减少屏幕外正文绘制','checkbox','仅处理普通文字。若翻页出现跳动，可关闭这两项。')
+ option('rotate','旋转屏幕后恢复位置')
+ option('release','回收闲置大卡','checkbox','仅回收本次见过摘要的非当前大卡。依赖完整卡片的扩展建议保持关闭。')
+ const script=option('scripts','缓存大型脚本序列化','checkbox',typeof JSON.rawJSON==='function'?'仅用于酒馆助手的大型脚本。与其他保存扩展冲突时请关闭。':'当前浏览器不支持 JSON.rawJSON。')
+ if(typeof JSON.rawJSON!=='function'||typeof WeakRef!=='function'){script.disabled=true;script.checked=false}
+ host.insertAdjacentHTML('beforeend','<div class="gd-band">标题颜色</div>')
+ const cn=option('cn','中文标题','color'),en=option('en','英文标题','color')
+ row('恢复标题原色','↺',()=>{for(const input of [cn,en]){const k=input.dataset.pref;input.value=defaults[k];commitPref(k,defaults[k])}})
+ panel.scrollTop=0
+}
+
 const icons=['M3 6h5m4 0h9M3 12h12m4 0h2M3 18h3m4 0h11M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0','M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3','M2 8V5h11v3M7.5 5v14m-3 0h6M15 11h7m-7 4h7m-7 4h7','M2 4q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 5v15','M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 20q0-7 8-7t8 7z','M2 4h20v16H2zM2 17l7-7 6 6 3-3 4 4M18 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0','M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10','M9 5H2v16h20V5h-7M10 2h4v5h-4zM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 18q4-6 8 0','M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20q0-6 7-6t7 6zM16 5a3 3 0 1 1 0 6m1 3q6 0 6 6h-5']
 const names='参数 接口 格式 世界书 用户 背景 扩展 人设 角色'.split(' '),refs=['#leftNavDrawerIcon','#API-status-top','.drawer-icon.fa-font','#WIDrawerIcon','.drawer-icon.fa-user-cog','.drawer-icon.fa-panorama','.drawer-icon.fa-cubes','.drawer-icon.fa-face-smile','#rightNavDrawerIcon']
 const svg=p=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="'+p+'"/></svg>'
@@ -18,7 +68,7 @@ function clock(){
 }
 clock();setInterval(clock,2500)
 function close(){detach();panel.inert=true;toggle.textContent='☰';toggle.setAttribute('aria-expanded','false')}
-function mode(v){active=v;close();b.classList.toggle('gd-on',v);b.classList.toggle('gd-native',!v)}
+function mode(v){active=v;close();b.classList.toggle('gd-on',v);b.classList.toggle('gd-native',!v);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
 const end=$('#mes_stop'),right=$('#rightSendForm'),sendBtn=$('#send_but')
 if(end&&right&&sendBtn){
  function sync(){
@@ -62,6 +112,11 @@ function native(i){
  page=i
  panel.innerHTML='<section><div class="gd-cap"><button aria-label="返回设置">‹</button>'+titles[i]+'</div><div class="gd-band">'+(i===1?'API 配置':names[i])+'</div></section>'
  panel.querySelector('button').onclick=()=>show(i===1?1:-1)
+ if(i===4){
+  const btn=document.createElement('button')
+  btn.textContent='性能管理与调色 ›';btn.onclick=preferences
+  panel.querySelector('.gd-band').append(btn)
+ }
  if(i===5){
   const btn=document.createElement('button')
   const refresh=()=>{btn.textContent=b.classList.contains('gd-wall')?'恢复花园底图':'显示酒馆背景'}
@@ -98,7 +153,7 @@ function show(i){
  panel.innerHTML=`<section><div class="gd-cap">${i<0?'SETTINGS':'<button aria-label="返回">‹</button>'+(i===1?'API CONNECTIONS':'GARDEN')}</div><div class="gd-band">${i<0?'设置':i===1?'API 配置':names[i]}</div></section>`
  if(i<0){
  names.forEach((n,k)=>{const r=row(n,'›',()=>demo||k===1?show(k):native(k));r.insertAdjacentHTML('afterbegin',svg(icons[k]))})
- if(!demo)row('原生界面','Alt + G',()=>mode(false))
+
  }else{
  panel.querySelector('button').onclick=()=>show(-1)
  if(i===1){
@@ -153,7 +208,7 @@ function gardenEntrance(){
  veil.className='gd-bloom'
  veil.setAttribute('aria-hidden','true')
  veil.innerHTML='<div class="gd-rays"></div><div class="gd-seal"><em>G</em></div><div class="gd-bookname">花 园<small>THE GARDEN OF ALL THINGS</small></div>'
- const rays=motion.matches?0:matchMedia('(pointer:coarse)').matches?18:40
+ const rays=motion.matches||prefs.quality==='light'?0:matchMedia('(pointer:coarse)').matches?18:40
  for(let i=0;i<rays;i++){
    const ray=document.createElement('i')
    ray.style.cssText='--angle:'+i*137.508+'deg;--delay:-'+(i*97%1400)+'ms;--length:'+(4+i%8)+'vmax'
@@ -212,6 +267,7 @@ function gardenPainter(){
    timer=setTimeout(frame,1000/rate)
  }
  self.onmessage=async({data:d})=>{
+   if(d.kind==='ping'){self.postMessage({pong:true});return}
    if(d.kind==='photo'){
      try{
        const bitmap=await createImageBitmap(d.blob,{resizeWidth:d.width,resizeQuality:'medium'})
@@ -226,8 +282,8 @@ function gardenPainter(){
    if(d.kind==='init'){
      pen=d.canvas.getContext('2d')
      if(!pen)throw Error('Canvas unavailable')
-     rate=d.low?15:24
-     points=Array.from({length:d.low?18:32},(_,i)=>({side:i%2?.8:.2,depth:.05+Math.random()*.13,
+     rate=d.rate
+     points=Array.from({length:d.count},(_,i)=>({side:i%2?.8:.2,depth:.05+Math.random()*.13,
        r:1+Math.random()*2.6,color:i%3?'#bc9761':'#b46169',phase:Math.random(),speed:.08+Math.random()*.09}))
    }
    clearTimeout(timer)
@@ -276,13 +332,29 @@ function gardenLibrary(){
  const trim=s=>String(s||'').slice(0,800).replace(/<[^>]*>|\[The (?:message|chat) is empty\]/gi,'').replace(/\s+/g,' ').trim()
  const nativeActions={pin:'.pinChat',rename:'.renameChat',delete:'.deleteChat'}
  const cache=new Map(),warmed=new Set(),checks=new Set(),expanded=new Set()
- let photoId=0,root,original=false,selected,items=[],batch=false,review=false,hover,request,warmTimer,previewTimer,photoTimer,flight,worker,serial=0,painting=false,cover='',imageRequest,frame=0,unavailable=false
+ let photoId=0,root,original=false,selected,items=[],batch=false,review=false,request,warmTimer,previewTimer,photoTimer,flight,worker,serial=0,painting=false,cover='',imageRequest,frame=0,unavailable=false
  const visible=()=>!home.hidden&&!document.hidden&&panel.inert&&active&&!document.querySelector('dialog[open]')
+ let monitor,waiting=false,retries=0
+ function failed(){
+   stopWorker()
+   if(++retries>1){unavailable=true;return}
+   setTimeout(()=>{if(visible())paint()},600)
+ }
+ function watch(){
+   clearInterval(monitor);waiting=false
+   monitor=setInterval(()=>{
+     if(!visible()||!painting)return
+     if(waiting){failed();return}
+     waiting=true;worker?.postMessage({kind:'ping'})
+   },5000)
+ }
  function stopWorker(){
+   clearInterval(monitor);waiting=false
    worker?.terminate();worker=null;painting=false;dust.replaceChildren()
  }
  function paint(){
-   if(!visible()||motion.matches){
+   if(!visible()||motion.matches||prefs.quality==='light'){
+     clearInterval(monitor)
      if(painting)worker?.postMessage({run:false})
      painting=false;return
    }
@@ -291,8 +363,9 @@ function gardenLibrary(){
      if(!worker){
        const url=URL.createObjectURL(new Blob([gardenDigest.toString(),'\n(',gardenPainter.toString(),')()'],{type:'text/javascript'}))
        try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
-       worker.onerror=()=>{unavailable=true;stopWorker()}
+       worker.onerror=failed
        worker.onmessage=({data})=>{
+         if(data.pong){waiting=false;return}
          if(data.photo!==undefined){putPhoto(data.photo,data.bitmap);return}
          if(data.id===serial&&data.result&&selected&&visible())apply(selected,data.result)
        }
@@ -300,9 +373,10 @@ function gardenLibrary(){
        canvas.width=low?300:480;canvas.height=low?400:640
        const off=canvas.transferControlToOffscreen()
        dust.replaceChildren(canvas)
-       worker.postMessage({kind:'init',canvas:off,low,run:true},[off])
+       const fine=prefs.quality==='fine'
+       worker.postMessage({kind:'init',canvas:off,rate:fine?(low?22:30):(low?12:18),count:fine?(low?22:36):(low?12:20),run:true},[off])
      }else worker.postMessage({run:true})
-     painting=true
+     painting=true;watch()
    }catch{unavailable=true;stopWorker()}
  }
  const momentOf=v=>{
@@ -362,7 +436,7 @@ function gardenLibrary(){
        const response=await fetch('/characters/'+encodeURIComponent(item.avatar),{signal:control.signal,priority:'low',cache:'force-cache'})
        const blob=await gardenRead(response,(low?6:12)*1048576)
        if(!blob||control.signal.aborted)return
-       const width=low?420:680
+       const width=prefs.quality==='light'?240:prefs.quality==='balanced'?(low?340:480):(low?460:680)
        // Bound decoded PNG pixels as well as transfer size, even when metadata compresses well.
        if(blob.size>=24){
          const png=new DataView(await blob.slice(0,24).arrayBuffer())
@@ -378,10 +452,10 @@ function gardenLibrary(){
    },low?380:225)
  }
  function cancelReads(){
-   serial++;clearTimeout(hover);clearTimeout(warmTimer);clearTimeout(previewTimer);request?.abort()
+   serial++;clearTimeout(warmTimer);clearTimeout(previewTimer);request?.abort()
  }
  function warm(item){
-   if(item.groupChat||!item.avatar||save()||warmed.size>=(low?1:2)||warmed.has(item.avatar))return
+   if(prefs.quality==='light'||item.groupChat||!item.avatar||save()||warmed.size>=(low?1:2)||warmed.has(item.avatar))return
    warmTimer=setTimeout(()=>{
      if(!visible()||selected!==item||flight||save()||warmed.size>=(low?1:2)||warmed.has(item.avatar))return
      const c=ctx(),idx=c.characters?.findIndex(v=>v?.avatar===item.avatar)
@@ -469,12 +543,7 @@ function gardenLibrary(){
          if(row.child&&!batch){expanded.add(row.card);batchUI()}
          pick(row)
        }
-       btn.onpointerenter=e=>{
-         clearTimeout(hover)
-         if(e.pointerType==='mouse')hover=setTimeout(choose,105)
-       }
-       btn.onpointerleave=()=>clearTimeout(hover)
-       btn.onclick=()=>{clearTimeout(hover);choose();saves.hidden=true}
+       btn.onclick=()=>{choose();saves.hidden=true}
        saves.append(btn)
      }
    }
@@ -528,16 +597,11 @@ function gardenLibrary(){
      btn.children[1].textContent=[item.when,item.preview.slice(0,90)].filter(Boolean).join(' · ')
      btn.children[2].textContent=item.floor==null?'':item.floor+' 楼'
      btn.title=item.file||item.name
-     btn.onpointerenter=e=>{
-       clearTimeout(hover)
-       if(e.pointerType==='mouse'&&!batch)hover=setTimeout(()=>pick(item),105)
-     }
-     btn.onpointerleave=()=>clearTimeout(hover)
      btn.onclick=()=>{
        if(batch&&!review){if(checks.has(item.key))checks.delete(item.key);else checks.add(item.key);batchUI()}
        pick(item)
      }
-     btn.onfocus=()=>{if(btn.matches(':focus-visible')&&!batch)pick(item)}
+
      if(item.count>1){
        const wrap=document.createElement('div'),fold=item.fold=document.createElement('button')
        wrap.className='gd-group'
@@ -576,6 +640,12 @@ function gardenLibrary(){
    if(!visible()){cancelReads();imageRequest?.abort();clearTimeout(photoTimer)}
    else if(selected){cancelReads();if(!art.querySelector('canvas'))cover='';draw(selected);summary(selected);warm(selected)}
  }
+ b.addEventListener(settingsEvent,e=>{
+   if(e.detail!=='quality')return
+   stopWorker();cover='';art.replaceChildren()
+   plane.style.transform=dust.style.transform=''
+   pause()
+ })
  document.addEventListener('visibilitychange',pause)
  motion.addEventListener?.('change',pause)
  new MutationObserver(pause).observe(panel,{attributes:true,attributeFilter:['inert']})
@@ -597,24 +667,19 @@ function gardenLibrary(){
    }
    if(key==='temp')root?.querySelector('.openTemporaryChat')?.click()
    if(key==='original'){original=true;syncHome()}
-   if(key==='switch'){clearTimeout(hover);saves.hidden=!saves.hidden}
+   if(key==='switch'){saves.hidden=!saves.hidden}
    if(key==='batch'){batch=!batch;review=false;checks.clear();batchUI()}
    if(key==='all'){review=false;if(checks.size===items.length)checks.clear();else items.forEach(it=>checks.add(it.key));batchUI()}
    if(key==='review'){review=!review;batchUI()}
    if(nativeActions[key]&&item?.el.isConnected)item.el.querySelector(nativeActions[key])?.click()
  }
- act('switch').onpointerenter=e=>{
-   clearTimeout(hover)
-   if(e.pointerType==='mouse')hover=setTimeout(()=>{if(!act('switch').hidden)saves.hidden=false},260)
- }
- act('switch').onpointerleave=()=>clearTimeout(hover)
  const back=document.createElement('button')
  back.id='gd-back-library';back.textContent='返回花园书房'
  back.onclick=()=>{original=false;syncHome()}
  $('#sheld').prepend(back)
  let x=0,y=0
  function move(a,b){
-   if(motion.matches||!visible())return
+   if(prefs.quality==='light'||motion.matches||!visible())return
    x=Math.max(-1,Math.min(1,a));y=Math.max(-1,Math.min(1,b))
    if(!frame)frame=requestAnimationFrame(()=>{
      frame=0
@@ -623,6 +688,7 @@ function gardenLibrary(){
    })
  }
  home.onpointermove=e=>{
+   if(e.target.closest('button'))return
    const touch=e.pointerType!=='mouse'
    if(touch&&!portrait.contains(e.target))return
    const r=(touch?portrait:home).getBoundingClientRect()
@@ -652,5 +718,151 @@ function gardenLibrary(){
  })
  syncHome()
 }
-if(!demo){gardenEntrance();gardenLibrary()}
+// Only optimize static prose. No wrappers, substitutions or iframe access.
+function gardenPerformance(){
+ const chat=$('#chat')
+ if(!chat)return
+ const ctx=()=>window.SillyTavern?.getContext?.()||{}
+ const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:1200}):setTimeout(fn,100)
+ let resize,scroll,anchor,settle,release,firstEnd,epoch=0,width=innerWidth
+ const messages=()=>Array.from(chat.querySelectorAll(':scope > .mes'))
+ const plain='.mes_text',safe=':not(p,br,em,strong,b,i,u,s,q,blockquote,hr,ol,li,ul,del,small)'
+ function clear(){
+   for(const t of chat.querySelectorAll('.gd-prose'))t.classList.remove('gd-prose')
+ }
+ function render(first=false){
+   const ticket=++epoch
+   clearTimeout(firstEnd)
+   if(first&&!prefs.first){
+     clear()
+     if(prefs.offscreen)setTimeout(()=>{if(ticket===epoch)render()},900)
+     return
+   }
+   if(!active||!CSS.supports('content-visibility:auto')||chat.dataset.ttChatSurface==='bounded'||!(prefs.offscreen||first&&prefs.first)){clear();return}
+   const rows=messages()
+   if(rows.length<9){clear();return}
+   const work=rows.slice(0,-3)
+   for(const el of rows.slice(-3))el.querySelector(plain)?.classList.remove('gd-prose')
+   let i=0
+   function slice(){
+     if(ticket!==epoch||!active)return
+     const end=performance.now()+4
+     while(i<work.length){
+       const el=work[i++],t=el.querySelector(plain)
+       if(t)t.classList.toggle('gd-prose',!el.matches('.last_mes,.system,.editing')&&!el.querySelector('iframe,video,canvas,details,textarea,[contenteditable=true]')&&!t.querySelector(safe))
+       if(performance.now()>end){idle(slice);break}
+     }
+   }
+   slice()
+   if(first&&!prefs.offscreen)firstEnd=setTimeout(()=>{epoch++;clear()},900)
+ }
+ function remember(){
+   if(!active||!prefs.rotate||!chat.clientHeight)return
+   const top=chat.getBoundingClientRect().top+6
+   const bounds=chat.getBoundingClientRect()
+   const el=document.elementsFromPoint(bounds.left+bounds.width/2,top).find(m=>m.matches('#chat > .mes'))||messages().find(m=>m.getBoundingClientRect().bottom>top)
+   if(!el)return
+   const rect=el.getBoundingClientRect()
+   anchor={el,part:(top-rect.top)/Math.max(1,rect.height),end:chat.scrollHeight-chat.clientHeight-chat.scrollTop<32}
+ }
+ chat.addEventListener('scroll',()=>{if(!prefs.rotate)return;clearTimeout(scroll);scroll=setTimeout(remember,220)},{passive:true})
+ function interrupt(){clearTimeout(resize)}
+ chat.addEventListener('pointerdown',interrupt,{passive:true})
+ chat.addEventListener('wheel',interrupt,{passive:true})
+ window.addEventListener('resize',()=>{
+   if(width===innerWidth)return
+   width=innerWidth;interrupt()
+   const a=anchor
+   if(!active||!prefs.rotate||!a)return
+   resize=setTimeout(()=>{
+     if(!active||!a.el.isConnected||!chat.clientHeight||!prefs.rotate)return
+     const rect=a.el.getBoundingClientRect()
+     chat.scrollTop=a.end?chat.scrollHeight:chat.scrollTop+rect.top+a.part*rect.height-chat.getBoundingClientRect().top-6
+   },190)
+ })
+ const summaries=new Map()
+ function track(){
+   const c=ctx()
+   if(!prefs.release||!active){summaries.clear();return}
+   if(typeof c.unshallowCharacter!=='function'||!Array.isArray(c.characters))return
+   const known=new Set()
+   for(const x of c.characters)if(x?.avatar){
+     known.add(x.avatar)
+     if(x.shallow)summaries.set(x.avatar,x)
+   }
+   for(const key of summaries.keys())if(!known.has(key))summaries.delete(key)
+   clearTimeout(release)
+   release=setTimeout(()=>{
+     const now=ctx()
+     if(!active||!prefs.release||now.groupId||!now.characters?.[now.characterId]||document.hidden||b.dataset.generating==='true'||!panel.inert||$('dialog[open]')||!now.characters?.some(x=>x?.shallow))return
+     for(const [i,x] of now.characters.entries()){
+       if(!x||x.shallow||String(i)===String(now.characterId)||!(x.json_data?.length>2000000))continue
+       const prev=summaries.get(x.avatar)
+       if(!prev?.shallow||prev.avatar!==x.avatar||prev.name!==x.name||prev.create_date!==x.create_date||prev.date_added!==x.date_added)continue
+       if(/<iframe|<!doctype html|<script|<html[ >]/i.test(x.json_data))continue
+       if(Object.isFrozen(now.characters))return
+       const brief={...prev}
+       for(const key of Object.keys(brief))if(key!=='shallow'&&key in x&&typeof x[key]!=='object')brief[key]=x[key]
+       now.characters[i]=brief;summaries.delete(x.avatar)
+     }
+   },9000)
+ }
+ const hooks=new Set()
+ function scripts(){
+   if(typeof JSON.rawJSON!=='function'||typeof WeakRef!=='function')return
+   for(const ref of hooks){
+     const obj=ref.deref()
+     if(!obj){hooks.delete(ref);continue}
+     if(!active||!prefs.scripts){
+       if(obj.toJSON===ref.fn&&Object.getOwnPropertyDescriptor(obj,'toJSON')?.configurable)delete obj.toJSON
+       hooks.delete(ref)
+     }
+   }
+   if(!active||!prefs.scripts)return
+   const seen=new WeakSet()
+   function visit(o){
+     if(!o||typeof o!=='object'||seen.has(o))return
+     seen.add(o)
+     if(Array.isArray(o)){o.forEach(visit);return}
+     if(Object.getPrototypeOf(o)!==Object.prototype)return
+     visit(o.scripts);visit(o.value)
+     if(typeof o.content!=='string'||o.content.length<60000||'toJSON' in o||!Object.isExtensible(o)||!Object.prototype.propertyIsEnumerable.call(o,'content'))return
+     const ref=new WeakRef(o)
+     ref.fn=makeSerializer()
+     if(Reflect.defineProperty(o,'toJSON',{value:ref.fn,configurable:true}))hooks.add(ref)
+   }
+   const c=ctx()
+   visit(c.extensionSettings?.tavern_helper?.scripts);visit(c.chatCompletionSettings?.extensions?.tavern_helper?.scripts)
+ }
+ function makeSerializer(){
+   let last,encoded
+   return function(){
+     const copy={...this}
+     if(prefs.scripts&&active&&typeof copy.content==='string'&&copy.content.length>=60000){
+       if(copy.content!==last){encoded=JSON.rawJSON(JSON.stringify(copy.content));last=copy.content}
+       copy.content=encoded
+     }
+     return copy
+   }
+ }
+ function refresh(){render();track();scripts()}
+ b.addEventListener(settingsEvent,refresh)
+ const c=ctx(),events=c.eventTypes||{}
+ function listen(name,fn){if(events[name])c.eventSource?.on?.(events[name],fn)}
+ listen('CHAT_CHANGED',()=>{anchor=null;interrupt();render(true);track();setTimeout(remember,300)})
+ for(const key of ['SETTINGS_UPDATED','OAI_PRESET_CHANGED_AFTER','PRESET_CHANGED'])listen(key,scripts)
+ new MutationObserver(changes=>{
+   if(!active||!changes.some(x=>x.addedNodes.length||x.removedNodes.length))return
+   if(anchor&&!anchor.el.isConnected)anchor=null
+   clearTimeout(settle)
+   settle=setTimeout(()=>{if(prefs.offscreen)idle(()=>render())},560)
+ }).observe(chat,{childList:true})
+ render(true);idle(()=>{track();scripts();remember()})
+}
+
+if(!demo){
+ gardenEntrance()
+ const yieldUI=()=>window.scheduler?.yield?.()||new Promise(resolve=>setTimeout(resolve,0))
+ ;(async()=>{await yieldUI();gardenLibrary();await yieldUI();gardenPerformance()})()
+}
 })()
