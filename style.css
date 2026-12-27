@@ -360,8 +360,6 @@ body.gd-on #chat>.mes .mes_text>p:not(:has(iframe,canvas,video,style,script,form
  body.gd-on #chat>.mes .mes_text>p:not(:has(iframe,canvas,video,style,script,form)){font-size:var(--gd-text-size,17px)!important}
 }
 body.gd-on #chat>.mes .mes_text :is(q,q em,q strong):not(pre *,code *,[contenteditable=true] *){color:var(--gd-quote-text)!important}
-#gd-panel .gd-root-menu .gd-personalize{justify-content:space-between;width:100%;margin:14px 0 0;font-size:21px;text-align:left}
-#gd-panel .gd-personalize span{font:24px Georgia}
 #gd-panel .gd-root-menu{padding-bottom:0}
 .gd-full-cap #gd-panel .gd-root-menu{position:relative;isolation:isolate;padding-top:12px;--gd-cap-size:clamp(50px,8vh,76px)}
 .gd-full-cap #gd-panel .gd-root-menu:before{content:'';position:absolute;z-index:-1;top:12px;left:0;right:0;height:calc(2 * var(--gd-cap-size));background:linear-gradient(#fff4eb40,#fff4eb40),url(rose.webp) center 42%/cover}
@@ -369,3 +367,12 @@ body.gd-on #chat>.mes .mes_text :is(q,q em,q strong):not(pre *,code *,[contented
 .gd-full-cap #gd-panel .gd-root-menu>.gd-cap+.gd-band{background:transparent}
 .gd-full-cap #gd-panel .gd-root-menu>.gd-cap+.gd-band:before{display:none}
 #gd-panel .gd-root-menu>.gd-row{min-height:clamp(44px,6.65dvh,70px)}
+
+.gd-wide-pages #gd-panel section:not(.gd-root-menu){position:relative;isolation:isolate;padding-top:12px;--gd-cap-size:clamp(50px,8vh,76px)}
+.gd-wide-pages #gd-panel section:not(.gd-root-menu):before{content:'';position:absolute;z-index:-1;top:12px;left:0;right:0;height:calc(2 * var(--gd-cap-size));background:linear-gradient(#fff4eb40,#fff4eb40),url(rose.webp) center 42%/cover}
+.gd-wide-pages.gd-night #gd-panel section:not(.gd-root-menu):before{background-image:url(rose.webp);opacity:.78;filter:grayscale(1) invert(1) sepia(.7) hue-rotate(78deg) saturate(.85) brightness(1.45)}
+.gd-wide-pages #gd-panel section:not(.gd-root-menu)>.gd-cap+.gd-band{background:transparent}
+.gd-wide-pages #gd-panel section:not(.gd-root-menu)>.gd-cap+.gd-band:before{display:none}
+
+body.gd-detail.gd-wide-pages #gd-panel section:not(.gd-root-menu){--gd-cap-size:calc(var(--gd-h) - 6px)}
+body.gd-detail.gd-wide-pages #gd-panel section:not(.gd-root-menu)>:is(.gd-cap,.gd-band){height:var(--gd-cap-size)}

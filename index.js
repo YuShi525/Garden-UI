@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const basePrefs={wideHeader:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const basePrefs={wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
 for(const variant of ['day','night']){
@@ -35,6 +35,7 @@ function palette(){
  typeset()
  for(const k of ['ink','quote'])b.style.setProperty('--gd-'+k+'-text',prefs[k])
  b.classList.toggle('gd-full-cap',prefs.wideHeader)
+ b.classList.toggle('gd-wide-pages',prefs.widePages)
  b.classList.toggle('gd-wall',prefs.wall)
  b.dataset.gdQuality=prefs.quality
  b.classList.toggle('gd-glass',prefs.glass)
@@ -100,6 +101,7 @@ function preferences(){
  panel.querySelector('.gd-band').textContent='个性化'
  host.insertAdjacentHTML('beforeend','<p class="gd-note">正在编辑 · 花园·'+(gardenVariant==='night'?'夜':'昼')+'</p>')
  option('wideHeader','设置页通栏纹理','checkbox','开启后，设置首页的中英文标题共用一张底图，顶部保留窄边。')
+ option('widePages','子页通栏纹理','checkbox','同步应用到十个设置子页，独立于设置首页。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
  const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,spacing:198})
  const automatic=autoValues()
@@ -125,6 +127,9 @@ function preferences(){
  })
  host.insertAdjacentHTML('beforeend','<div class="gd-band">阅读背景</div>')
  readingStyle()
+ host.insertAdjacentHTML('beforeend','<div class="gd-band">标题颜色</div>')
+ const cn=option('cn','中文标题','color'),en=option('en','英文标题','color')
+ row('恢复标题原色','↺',()=>{for(const input of [cn,en]){const k=input.dataset.pref;input.value=defaults[k];commitPref(k,defaults[k])}})
  host.insertAdjacentHTML('beforeend','<div class="gd-band">性能管理</div>')
  option('quality','画面模式','select','精致保留细腻花瓣和高清封面。均衡降低帧率。轻盈停用花瓣、视差和角色预读。')
  option('first','进聊天优先显示末屏')
@@ -133,9 +138,6 @@ function preferences(){
  option('release','回收闲置大卡','checkbox','仅回收本次见过摘要的非当前大卡。依赖完整卡片的扩展建议保持关闭。')
  const script=option('scripts','缓存大型脚本序列化','checkbox',typeof JSON.rawJSON==='function'?'仅用于酒馆助手的大型脚本。与其他保存扩展冲突时请关闭。':'当前浏览器不支持 JSON.rawJSON。')
  if(typeof JSON.rawJSON!=='function'||typeof WeakRef!=='function'){script.disabled=true;script.checked=false}
- host.insertAdjacentHTML('beforeend','<div class="gd-band">标题颜色</div>')
- const cn=option('cn','中文标题','color'),en=option('en','英文标题','color')
- row('恢复标题原色','↺',()=>{for(const input of [cn,en]){const k=input.dataset.pref;input.value=defaults[k];commitPref(k,defaults[k])}})
  panel.scrollTop=0
 }
 
@@ -196,7 +198,7 @@ function native(i){
  detach()
  page=i
  panel.innerHTML='<section><div class="gd-cap"><button aria-label="返回设置">‹</button>'+titles[i]+'</div><div class="gd-band">'+(i===1?'API 配置':names[i])+'</div></section>'
- panel.querySelector('button').onclick=()=>show(i===1?1:-1)
+ panel.querySelector('button').onclick=()=>show(-1)
  if(i===5){
   const btn=document.createElement('button')
   const refresh=()=>{btn.textContent=b.classList.contains('gd-wall')?'恢复花园底图':'显示酒馆背景'}
@@ -233,13 +235,11 @@ function show(i){
  page=i;panel.inert=false;toggle.textContent='×';toggle.setAttribute('aria-expanded','true')
  panel.innerHTML=`<section><div class="gd-cap">${i<0?'SETTINGS':'<button aria-label="返回">‹</button>'+(i===1?'API CONNECTIONS':'GARDEN')}</div><div class="gd-band">${i<0?'设置':i===1?'API 配置':names[i]}</div></section>`
  if(i<0){
- names.forEach((n,k)=>{const r=row(n,'›',()=>demo||k===1?show(k):native(k));r.insertAdjacentHTML('afterbegin',svg(icons[k]))})
+ names.forEach((n,k)=>{const r=row(n,'›',()=>demo?show(k):native(k));r.insertAdjacentHTML('afterbegin',svg(icons[k]))})
  panel.firstChild.classList.add('gd-root-menu')
- const personalize=document.createElement('button')
- personalize.className='gd-band gd-personalize';personalize.innerHTML='个性化<span>›</span>'
- personalize.onclick=preferences;panel.firstChild.append(personalize)
-
-
+ const personalize=row('个性化','›',preferences)
+ personalize.classList.add('gd-personalize')
+ personalize.insertAdjacentHTML('afterbegin',svg('M12 3C6 3 2 7 2 12s4 9 9 9c2 0 3-1 2-3s0-3 2-3h3c3 0 4-2 4-4 0-5-5-8-10-8ZM7 11h.4M10 7.5h.4M15 7.5h.4M18 11h.4'))
  }else{
  panel.querySelector('button').onclick=()=>show(-1)
  if(i===1){
