@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const basePrefs={menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const basePrefs={plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
 for(const variant of ['day','night']){
@@ -36,6 +36,8 @@ function palette(){
  for(const k of ['ink','quote'])b.style.setProperty('--gd-'+k+'-text',prefs[k])
  b.classList.toggle('gd-full-cap',prefs.wideHeader)
  b.classList.toggle('gd-wide-pages',prefs.widePages)
+ b.classList.toggle('gd-plain-actions',prefs.plainActions)
+ b.classList.toggle('gd-soft-fields',prefs.softFields)
  b.classList.toggle('gd-menu-icons',prefs.menuIcons)
  b.classList.toggle('gd-wall',prefs.wall)
  b.dataset.gdQuality=prefs.quality
@@ -103,6 +105,8 @@ function preferences(){
  host.insertAdjacentHTML('beforeend','<p class="gd-note">正在编辑 · 花园·'+(gardenVariant==='night'?'夜':'昼')+'</p>')
  option('wideHeader','设置页通栏纹理','checkbox','开启后，设置首页的中英文标题共用一张底图，顶部保留窄边。')
  option('widePages','子页通栏纹理','checkbox','同步应用到十个设置子页，独立于设置首页。')
+ option('plainActions','简约文字操作栏','checkbox','操作按钮与加号去掉底框，关闭后恢复原样。')
+ option('softFields','轻色搜索与下拉框','checkbox','淡底细线标记可选区域，关闭后恢复原样。')
  option('menuIcons','输入栏菜单图标','checkbox','显示聊天菜单和魔法棒菜单中的图标。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
  const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,spacing:198})
@@ -277,17 +281,106 @@ for(const kind of ['mousedown','click','keydown'])document.addEventListener(kind
  if(kind!=='mousedown')gardenPicker(s)
 },true)
 
+function gardenCharacters(el,wide,size,signal){
+ const list=el.querySelector('#rm_characters_block'),cards=el.querySelector('#rm_print_characters_block')
+ if(!list||!cards)return ()=>{}
+ const back=document.createElement('button')
+ back.type='button';back.textContent='返回列表'
+ back.onclick=()=>el.querySelector('#rm_button_characters')?.click()
+ panel.querySelector('.gd-band').append(back)
+ const stage=document.createElement('aside')
+ stage.id='gd-gallery';stage.setAttribute('aria-hidden','true')
+ stage.innerHTML='<div><img alt=""></div><strong></strong>'
+ b.append(stage)
+ const image=stage.querySelector('img'),title=stage.querySelector('strong')
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ let selected,frame=0,timer,shown=false,request=0,read,url
+ function release(){
+   clearTimeout(timer);read?.abort()
+   image.removeAttribute('src')
+   if(url)URL.revokeObjectURL(url)
+   url=null
+ }
+ function display(card){
+   if(!shown||!card||selected===card)return
+   selected=card
+   const token=++request
+   const img=card.querySelector('.avatar img')
+   title.textContent=card.querySelector('.ch_name')?.textContent?.trim()||''
+   release()
+   const src=img?.getAttribute('src')
+   if(!src)return
+   image.src=src
+   if(!card.hasAttribute('chid')||navigator.connection?.saveData||innerWidth<680||prefs.quality==='light')return
+   const avatar=window.SillyTavern?.getContext?.()?.characters?.[card.getAttribute('chid')]?.avatar
+   if(!avatar||avatar==='none')return
+   timer=setTimeout(async()=>{
+     if(token!==request||!shown||document.hidden)return
+     const ac=read=new AbortController()
+     try{
+       const response=await fetch('/characters/'+encodeURIComponent(avatar),{signal:ac.signal,priority:'low',cache:'force-cache'})
+       const blob=await gardenRead(response,6*1048576)
+       if(!blob||blob.size<24||ac.signal.aborted)return
+       const png=new DataView(await blob.slice(0,24).arrayBuffer())
+       if(png.getUint32(0)!==0x89504e47||png.getUint32(16)*png.getUint32(20)>10e6||png.getUint32(20)>5*png.getUint32(16)||ac.signal.aborted)return
+       const bitmap=await createImageBitmap(blob,{resizeWidth:Math.min(540,png.getUint32(16)),resizeQuality:'medium'})
+       try{
+         if(ac.signal.aborted||bitmap.height>2700)return
+         const canvas=document.createElement('canvas')
+         canvas.width=bitmap.width;canvas.height=bitmap.height
+         canvas.getContext('2d').drawImage(bitmap,0,0)
+         canvas.toBlob(out=>{
+           if(out&&token===request&&shown&&!ac.signal.aborted)image.src=url=URL.createObjectURL(out)
+         },'image/webp',.88)
+       }finally{bitmap.close()}
+     }catch{/* Keep the native thumbnail. */}
+   },320)
+ }
+ function sync(){
+   const next=!list.hidden&&getComputedStyle(list).display!=='none'
+   if(next!==shown){
+     shown=next;size(false);el.scrollTop=0
+     b.classList.toggle('gd-gallery-open',shown)
+     selected=null;request++;release();title.textContent=''
+   }
+   wide.hidden=back.hidden=shown
+   if(shown&&(!selected||!cards.contains(selected)||!selected.getClientRects().length)){
+     const item=Array.from(cards.querySelectorAll('.character_select,.group_select')).find(c=>c.getClientRects().length)
+     if(item)display(item)
+     else{selected=null;request++;release();title.textContent=''}
+   }
+ }
+ const mo=new MutationObserver(sync)
+ mo.observe(list,{attributes:true,attributeFilter:['style','class','hidden']})
+ mo.observe(cards,{childList:true})
+ for(const event of ['pointerover','focusin','pointerdown'])cards.addEventListener(event,e=>{
+   display(e.target.closest('.character_select,.group_select'))
+ },{signal})
+ document.addEventListener('pointermove',e=>{
+   if(!shown||motion.matches||frame||prefs.quality==='light')return
+   frame=requestAnimationFrame(()=>{
+     frame=0
+     const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5
+     image.style.transform='perspective(900px) translate3d('+x*24+'px,'+y*17+'px,0) rotateY('+x*9+'deg) rotateX('+(-y*6)+'deg)'
+   })
+ },{signal,passive:true})
+ sync()
+ const initial=requestAnimationFrame(sync)
+ return ()=>{shown=false;request++;release();cancelAnimationFrame(initial);cancelAnimationFrame(frame);mo.disconnect();stage.remove();back.remove();b.classList.remove('gd-gallery-open')}
+}
+
 function gardenEditor(i,el,icon){
  const ac=new AbortController(),signal=ac.signal
  const pin=!el.classList.contains('pinnedOpen'),pinIcon=!icon.classList.contains('drawerPinnedOpen')
  if(pin)el.classList.add('pinnedOpen')
  if(pinIcon)icon.classList.add('drawerPinnedOpen')
  const wide=document.createElement('button')
- wide.className='gd-expand';wide.type='button';panel.querySelector('.gd-cap').append(wide)
+ wide.className='gd-expand';wide.type='button';if(i!==1&&i!==2)panel.querySelector('.gd-cap').append(wide)
  function size(on){
    dismissPicker?.();b.classList.toggle('gd-center',on)
-   wide.setAttribute('aria-pressed',String(on));wide.textContent=on?'靠右':'居中'
+   wide.setAttribute('aria-pressed',String(on));wide.innerHTML=svg(on?'M4 4H20V20H4ZM14 4V20M7 12H11M9 10L11 12L9 14':'M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14')
    wide.title=on?'返回侧栏':'展开到屏幕中央'
+   wide.setAttribute('aria-label',wide.title)
    window.jQuery?.(el).find('select.select2-hidden-accessible').each(function(){
      const instance=window.jQuery(this).data('select2')
      if(instance?.isOpen?.())instance.close()
@@ -295,6 +388,7 @@ function gardenEditor(i,el,icon){
  }
  size(false);wide.onclick=()=>size(!b.classList.contains('gd-center'))
  const cleanup=[]
+ if(i===8)cleanup.push(gardenCharacters(el,wide,size,signal))
  if(i===0){
    const stream=el.querySelector('#stream_toggle')?.closest('.range-block')
    const common=el.querySelector('#common-gen-settings-block')
@@ -324,6 +418,30 @@ function gardenEditor(i,el,icon){
    if(list){
      const nav=document.createElement('nav');nav.className='gd-index';nav.setAttribute('aria-label','世界书条目')
      list.before(nav)
+     const labels={constant:'✦ 常驻',normal:'◇ 关键词',vectorized:'⌬ 向量'}
+     const previous=new Map()
+     function decorate(){
+       for(const opt of previous.keys())if(!list.contains(opt)){opt.textContent=previous.get(opt);previous.delete(opt)}
+       for(const opt of list.querySelectorAll('select[name=entryStateSelector] option')){
+         if(!labels[opt.value]||previous.has(opt))continue
+         previous.set(opt,opt.textContent);opt.textContent=labels[opt.value]
+       }
+     }
+     const fold=document.createElement('button')
+     fold.type='button';fold.className='gd-fold';fold.textContent='收起条目'
+     function collapse(){
+       const old=selected
+       selected=null
+       fold.remove()
+       const toggle=toggleFor(old)
+       if(toggle?.classList.contains('up'))toggle.click()
+       old?.classList.remove('gd-selected')
+       const key=nav.children[entries.indexOf(old)]
+       key?.setAttribute('aria-current','false')
+       key?.setAttribute('aria-expanded','false')
+       if(key){key.focus({preventScroll:true});key.scrollIntoView({block:'nearest'})}
+     }
+     fold.onclick=collapse
      let selected,entries=[],pending=0
      const title=x=>x.querySelector('[name=comment]')?.value?.trim()||'未命名条目'
      const toggleFor=x=>x?.querySelector('.world_entry_thin_controls .inline-drawer-toggle')
@@ -334,7 +452,7 @@ function gardenEditor(i,el,icon){
        if(prev&&prev!==x&&prev.isConnected&&toggleFor(prev)?.classList.contains('up'))toggleFor(prev).click()
        entries.forEach((a,n)=>{
          a.classList.toggle('gd-selected',a===x)
-         nav.children[n]?.setAttribute('aria-current',String(a===x))
+         for(const attr of ['aria-current','aria-expanded'])nav.children[n]?.setAttribute(attr,String(a===x))
        })
        const t=toggleFor(x)
        if(t?.classList.contains('down')){
@@ -342,25 +460,27 @@ function gardenEditor(i,el,icon){
          if(outlet)outlet.style.display='none'
          t.click()
        }
+       x.querySelector('.world_entry_form')?.prepend(fold)
        list.scrollTop=0
      }
      function rebuild(){
        pending=0
        entries=Array.from(list.querySelectorAll('.world_entry'))
-       nav.replaceChildren()
+       decorate();fold.remove();nav.replaceChildren()
        if(!entries.length||el.querySelector('#world_info_sort_order option:checked')?.dataset.rule==='custom'){
-         for(const x of entries)x.classList.remove('gd-selected')
+         selected=undefined;for(const x of entries)x.classList.remove('gd-selected')
          return
        }
        for(const item of entries){
          const key=document.createElement('button')
-         key.type='button';key.textContent=title(item);key.onclick=()=>{
+         key.type='button';key.setAttribute('aria-expanded','false');key.textContent=title(item);key.onclick=()=>{
+           if(selected===item)return collapse()
            pick(item)
            const top=list.getBoundingClientRect().top-el.getBoundingClientRect().top
            if(top<0||top>el.clientHeight*.52)el.scrollTop+=top-10
          };nav.append(key)
        }
-       pick(entries.includes(selected)?selected:entries.find(x=>toggleFor(x)?.classList.contains('up'))||entries[0])
+       if(selected!==null)pick(entries.includes(selected)?selected:entries.find(x=>toggleFor(x)?.classList.contains('up'))||entries[0])
      }
      function queue(){if(!pending)pending=requestAnimationFrame(rebuild)}
      const mo=new MutationObserver(queue);mo.observe(list,{childList:true})
@@ -371,7 +491,7 @@ function gardenEditor(i,el,icon){
        if(key)key.textContent=title(x)
      },{signal})
      queue()
-     cleanup.push(()=>{mo.disconnect();cancelAnimationFrame(pending);nav.remove();for(const x of entries)x.classList.remove('gd-selected')})
+     cleanup.push(()=>{mo.disconnect();cancelAnimationFrame(pending);nav.remove();fold.remove();for(const [opt,label] of previous)opt.textContent=label;for(const x of entries)x.classList.remove('gd-selected')})
    }
  }
  return ()=>{
