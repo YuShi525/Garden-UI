@@ -194,11 +194,200 @@ for(const event of ["mousedown","touchstart"])for(const node of [panel,toggle])n
 const titles=['PARAMETERS','API CONNECTIONS','FORMATTING','WORLD INFO','USER SETTINGS','BACKGROUNDS','EXTENSIONS','PERSONAS','CHARACTERS']
 const ids=['left-nav-panel','rm_api_block','AdvancedFormatting','WorldInfo','user-settings-block','Backgrounds','rm_extensions_block','PersonaManagement','right-nav-panel']
 let current=null
+// A short-lived picker for plain selects. Leave Select2 and multiple selects intact.
+let dismissPicker
+function gardenPicker(select){
+ dismissPicker?.()
+ const box=document.createElement('div'),search=document.createElement('input'),list=document.createElement('div')
+ box.className='gd-picker';search.type='search';search.placeholder='搜索…';search.setAttribute('aria-label','搜索选项')
+ list.setAttribute('role','listbox');list.id='gd-choices';search.setAttribute('aria-controls',list.id)
+ box.append(search,list);b.append(box)
+ const ac=new AbortController(),signal=ac.signal
+ const choices=Array.from(select.options).filter(o=>!o.hidden&&!o.parentElement.hidden&&o.style.display!=='none')
+ let rows=[],cursor=-1
+ function end(focus=false){
+   ac.abort();box.remove();dismissPicker=null
+   if(focus&&select.isConnected)select.focus({preventScroll:true})
+ }
+ dismissPicker=end
+ function move(n,scroll=true){
+   rows[cursor]?.classList.remove('gd-hit');cursor=n
+   const row=rows[n];if(!row)return
+   row.classList.add('gd-hit');search.setAttribute('aria-activedescendant',row.id)
+   if(scroll)row.scrollIntoView({block:'nearest'})
+ }
+ function draw(){
+   const value=search.value.trim().toLocaleLowerCase()
+   list.replaceChildren();rows=[];cursor=-1
+   const frag=document.createDocumentFragment()
+   for(const o of choices){
+     const label=o.label||o.text||'未选择',group=o.closest('optgroup')
+     if(value&&!(label+' '+(group?.label||'')).toLocaleLowerCase().includes(value))continue
+     const row=document.createElement('button')
+     row.type='button';row.tabIndex=-1;row.id='gd-choice-'+o.index;row.setAttribute('role','option')
+     row.setAttribute('aria-selected',String(o.selected));row.textContent=label
+     if(group)row.title=group.label
+     row.disabled=o.disabled||!!group?.disabled
+     if(!row.disabled){
+       const n=rows.push(row)-1
+       row.onpointermove=e=>{if(e.pointerType==='mouse'&&cursor!==n)move(n,false)}
+       row.onclick=()=>{
+         if(!select.contains(o)||select.disabled)return end()
+         const changed=!o.selected
+         end(true)
+         if(changed){o.selected=true;for(const t of ['input','change'])select.dispatchEvent(new Event(t,{bubbles:true}))}
+       }
+     }
+     frag.append(row)
+   }
+   if(!frag.childNodes.length)frag.append('没有匹配项')
+   list.append(frag);move(Math.max(0,rows.findIndex(r=>r.getAttribute('aria-selected')==='true')))
+ }
+ function place(){
+   const r=select.getBoundingClientRect(),v=window.visualViewport
+   const top=v?.offsetTop||0,bottom=top+(v?.height||innerHeight),above=r.top-top,below=bottom-r.bottom
+   const w=Math.min(Math.max(r.width,270),innerWidth-22)
+   box.style.width=w+'px';box.style.left=Math.max(10,Math.min(r.left,innerWidth-w-10))+'px'
+   const up=below<225&&above>below
+   box.style.maxHeight=Math.max(120,Math.min(380,(up?above:below)-16))+'px'
+   box.style.top=Math.max(top+5,Math.min(up?r.top-box.offsetHeight-4:r.bottom+4,bottom-box.offsetHeight-5))+'px'
+ }
+ place();draw();place();move(cursor)
+ search.oninput=()=>{draw();place()}
+ box.onkeydown=e=>{
+   if(e.isComposing)return
+   if(e.key==='Tab'){end();return}
+   if(!['ArrowDown','ArrowUp','Enter','Escape'].includes(e.key))return
+   e.stopPropagation();e.preventDefault()
+   if(e.key==='Escape')end(true)
+   else if(e.key==='Enter')rows[cursor]?.click()
+   else if(rows.length)move((cursor+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length)
+ }
+ document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))end()},{capture:true,signal})
+ current.el.addEventListener('scroll',()=>end(),{signal})
+ window.addEventListener('resize',place,{signal});window.visualViewport?.addEventListener('resize',place,{signal})
+ if(matchMedia('(pointer:fine)').matches)search.focus({preventScroll:true})
+}
+for(const kind of ['mousedown','click','keydown'])document.addEventListener(kind,e=>{
+ const s=e.target.closest?.('select')
+ if(!current||!s||!current.el.contains(s)||s.closest('dialog')||e.defaultPrevented||s.multiple||s.size>1||s.disabled||!s.options.length||s.matches('.select2-hidden-accessible,[data-select2-id],.selectized')||s.closest('.select2-container,.choices,.ts-wrapper'))return
+ if(kind==='keydown'&&!['Enter',' ','ArrowDown','ArrowUp'].includes(e.key))return
+ if(kind!=='keydown'&&e.button!==0)return
+ e.preventDefault()
+ if(kind!=='mousedown')gardenPicker(s)
+},true)
+
+function gardenEditor(i,el,icon){
+ const ac=new AbortController(),signal=ac.signal
+ const pin=!el.classList.contains('pinnedOpen'),pinIcon=!icon.classList.contains('drawerPinnedOpen')
+ if(pin)el.classList.add('pinnedOpen')
+ if(pinIcon)icon.classList.add('drawerPinnedOpen')
+ const wide=document.createElement('button')
+ wide.className='gd-expand';wide.type='button';panel.querySelector('.gd-cap').append(wide)
+ function size(on){
+   dismissPicker?.();b.classList.toggle('gd-center',on)
+   wide.setAttribute('aria-pressed',String(on));wide.textContent=on?'靠右':'居中'
+   wide.title=on?'返回侧栏':'展开到屏幕中央'
+   window.jQuery?.(el).find('select.select2-hidden-accessible').each(function(){
+     const instance=window.jQuery(this).data('select2')
+     if(instance?.isOpen?.())instance.close()
+   })
+ }
+ size(false);wide.onclick=()=>size(!b.classList.contains('gd-center'))
+ const cleanup=[]
+ if(i===0){
+   const stream=el.querySelector('#stream_toggle')?.closest('.range-block')
+   const common=el.querySelector('#common-gen-settings-block')
+   for(const anchor of [stream,common]){
+     if(!anchor)continue
+     const btn=document.createElement('button')
+     btn.type='button';btn.className='gd-more'+(anchor===common?' gd-other':'')
+     btn.textContent='高级生成参数';btn.setAttribute('aria-expanded','false')
+     btn.onclick=()=>{
+       const open=el.classList.toggle('gd-tuning')
+       el.querySelectorAll('.gd-more').forEach(x=>x.setAttribute('aria-expanded',String(open)))
+       if(open&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+         for(const node of [stream?.nextElementSibling?.nextElementSibling,el.querySelector('#openai_settings>div')])
+           node?.animate([{opacity:.3,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:155})
+     }
+     anchor.after(btn);cleanup.push(()=>btn.remove())
+   }
+   const ranges=el.querySelector('#range_block_openai')
+   function sync(){
+     el.classList.toggle('gd-chat-api',!!stream&&!!ranges&&getComputedStyle(ranges).display!=='none')
+   }
+   sync()
+   if(ranges){const mo=new MutationObserver(sync);mo.observe(ranges,{attributes:true,attributeFilter:['style','class']});cleanup.push(()=>mo.disconnect())}
+ }
+ if(i===3){
+   const list=el.querySelector('#world_popup_entries_list')
+   if(list){
+     const nav=document.createElement('nav');nav.className='gd-index';nav.setAttribute('aria-label','世界书条目')
+     list.before(nav)
+     let selected,entries=[],pending=0
+     const title=x=>x.querySelector('[name=comment]')?.value?.trim()||'未命名条目'
+     const toggleFor=x=>x?.querySelector('.world_entry_thin_controls .inline-drawer-toggle')
+     function pick(x){
+       if(!x?.isConnected||!entries.includes(x))return
+       const prev=selected
+       selected=x
+       if(prev&&prev!==x&&prev.isConnected&&toggleFor(prev)?.classList.contains('up'))toggleFor(prev).click()
+       entries.forEach((a,n)=>{
+         a.classList.toggle('gd-selected',a===x)
+         nav.children[n]?.setAttribute('aria-current',String(a===x))
+       })
+       const t=toggleFor(x)
+       if(t?.classList.contains('down')){
+         const outlet=x.querySelector('.inline-drawer-outlet')
+         if(outlet)outlet.style.display='none'
+         t.click()
+       }
+       list.scrollTop=0
+     }
+     function rebuild(){
+       pending=0
+       entries=Array.from(list.querySelectorAll('.world_entry'))
+       nav.replaceChildren()
+       if(!entries.length||el.querySelector('#world_info_sort_order option:checked')?.dataset.rule==='custom'){
+         for(const x of entries)x.classList.remove('gd-selected')
+         return
+       }
+       for(const item of entries){
+         const key=document.createElement('button')
+         key.type='button';key.textContent=title(item);key.onclick=()=>{
+           pick(item)
+           const top=list.getBoundingClientRect().top-el.getBoundingClientRect().top
+           if(top<0||top>el.clientHeight*.52)el.scrollTop+=top-10
+         };nav.append(key)
+       }
+       pick(entries.includes(selected)?selected:entries.find(x=>toggleFor(x)?.classList.contains('up'))||entries[0])
+     }
+     function queue(){if(!pending)pending=requestAnimationFrame(rebuild)}
+     const mo=new MutationObserver(queue);mo.observe(list,{childList:true})
+     el.querySelector('#world_info_sort_order')?.addEventListener('change',queue,{signal})
+     list.addEventListener('input',e=>{
+       if(e.target.name!=='comment')return
+       const x=e.target.closest('.world_entry'),key=nav.children[entries.indexOf(x)]
+       if(key)key.textContent=title(x)
+     },{signal})
+     queue()
+     cleanup.push(()=>{mo.disconnect();cancelAnimationFrame(pending);nav.remove();for(const x of entries)x.classList.remove('gd-selected')})
+   }
+ }
+ return ()=>{
+   dismissPicker?.();ac.abort();for(const fn of cleanup)fn()
+   if(pin)el.classList.remove('pinnedOpen')
+   if(pinIcon)icon.classList.remove('drawerPinnedOpen')
+   b.classList.remove('gd-center');el.classList.remove('gd-tuning','gd-chat-api')
+ }
+}
+
 function detach(){
  if(!current)return
- const {el,icon,observer,owned}=current
+ const {el,icon,observer,owned,dispose}=current
  current=null
  observer.disconnect()
+ dispose()
  el.classList.remove('gd-sheet')
  b.classList.remove('gd-detail')
  if(owned&&el.classList.contains('openDrawer')&&!el.classList.contains('pinnedOpen'))icon.click()
@@ -228,7 +417,7 @@ function native(i){
  const observer=new MutationObserver(()=>{
    if(current?.el===el&&!el.classList.contains('openDrawer'))close()
  })
- current={el,icon,observer,owned}
+ current={el,icon,observer,owned,dispose:gardenEditor(i,el,icon)}
  if(owned)icon.click()
  observer.observe(el,{attributes:true,attributeFilter:['class']})
  panel.scrollTop=0
@@ -282,9 +471,8 @@ function show(i){
 toggle.onclick=()=>panel.inert?show(-1):close()
 document.addEventListener('keydown',e=>{
  if(gardenVariant&&e.altKey&&e.code==='KeyG'&&!demo)mode(!active)
- if(e.key==='Escape'&&!panel.inert&&!$('dialog[open],.select2-container--open')&&!e.defaultPrevented){if(page>=0)show(-1);else close()}
+ if(e.key==='Escape'&&!dismissPicker&&!$('#completion_prompt_manager_popup')?.getClientRects().length&&!panel.inert&&!$('dialog[open],.select2-container--open')&&!e.defaultPrevented){if(page>=0)show(-1);else close()}
 })
-document.addEventListener('pointerdown',e=>{if(!panel.inert&&!panel.contains(e.target)&&!toggle.contains(e.target)&&!current?.el.contains(e.target)&&!e.target.closest('dialog,.popup,.select2-container,.ui-widget,#toast-container,#world_popup,#character_popup,.popper,.tippy-box,#movingDivs,.menu_button'))close()})
 if(demo){
  const chat=$('#chat'),stop=$('#mes_stop'),send=$('#send_but')
  let timer
