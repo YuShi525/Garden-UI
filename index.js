@@ -290,83 +290,150 @@ function gardenCharacters(el,wide,size,signal){
  panel.querySelector('.gd-band').append(back)
  const stage=document.createElement('aside')
  stage.id='gd-gallery';stage.setAttribute('aria-hidden','true')
- stage.innerHTML='<div><img alt=""></div><strong></strong>'
+ stage.innerHTML='<div><figure></figure></div><strong></strong><small></small>'
  b.append(stage)
- const image=stage.querySelector('img'),title=stage.querySelector('strong')
+ const image=stage.querySelector('figure'),title=stage.querySelector('strong')
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
- let selected,frame=0,timer,shown=false,request=0,read,url
+ // Keep native card images intact. Only decode visible covers, sharing the
+ // selected cover with the portrait. Retire pixel buffers when out of view.
+ const meta=stage.querySelector('small')
+ const visible=new Set(),jobs=new Map()
+ const mobile=matchMedia('(pointer:coarse), (max-width:900px)')
+ let selected,frame=0,timer,shown=false,scheduled=0
+ const context=()=>window.SillyTavern?.getContext?.()
+ const character=card=>{
+   const id=card?.dataset.chid||card?.getAttribute('chid')
+   return id?context()?.characters?.[id]:null
+ }
+ const retire=card=>{
+   const job=jobs.get(card)
+   if(!job)return
+   job.abort.abort()
+   if(job.canvas){job.canvas.remove();job.canvas.width=0}
+   jobs.delete(card)
+ }
+ function paint(card){
+   if(card!==selected)return
+   const canvas=jobs.get(card)?.canvas
+   if(canvas){
+     const copy=document.createElement('canvas')
+     copy.width=canvas.width;copy.height=canvas.height
+     copy.getContext('2d').drawImage(canvas,0,0)
+     image.replaceChildren(copy)
+   }else{
+     const thumb=card?.querySelector('.avatar img')
+     if(thumb)image.replaceChildren(thumb.cloneNode(false))
+     else image.replaceChildren()
+   }
+ }
+ async function load(card,job){
+   const {signal}=job.abort
+   try{
+     const response=await fetch('/characters/'+encodeURIComponent(job.avatar),{signal,priority:card===selected?'high':'low',cache:'force-cache'})
+     const blob=await gardenRead(response,(mobile.matches?10:16)*1048576)
+     if(!blob||blob.size<24||signal.aborted)return
+     const header=new DataView(await blob.slice(0,24).arrayBuffer())
+     let width=mobile.matches?480:720
+     if(header.getUint32(0)===0x89504e47){
+       const w=header.getUint32(16),h=header.getUint32(20)
+       if(!w||!h||h>w*5||w>h*5||w*h>(mobile.matches?14:26)*1e6)return
+       width=Math.min(w,width)
+     }
+     if(signal.aborted)return
+     const bitmap=await createImageBitmap(blob,{resizeWidth:width,resizeQuality:'high'})
+     try{
+       if(signal.aborted||bitmap.height>width*5||!cards.contains(card))return
+       const canvas=document.createElement('canvas')
+       canvas.width=bitmap.width;canvas.height=bitmap.height;canvas.className='gd-cover-hq'
+       canvas.setAttribute('aria-hidden','true')
+       canvas.getContext('2d').drawImage(bitmap,0,0)
+       card.querySelector('.avatar')?.append(canvas)
+       job.canvas=canvas;paint(card)
+     }finally{bitmap.close()}
+   }catch{/* Native thumbnail remains available. */}
+   finally{job.pending=false;if(!signal.aborted)queue()}
+ }
+ function pump(){
+   scheduled=0
+   if(!shown||document.hidden||navigator.connection?.saveData)return
+   const limit=mobile.matches||prefs.quality==='light'?1:2
+   const keep=new Set([selected,...visible].filter(card=>card&&cards.contains(card)&&character(card)?.avatar).slice(0,mobile.matches?10:20))
+   for(const card of jobs.keys())if(!keep.has(card)||character(card)?.avatar!==jobs.get(card).avatar)retire(card)
+   let running=Array.from(jobs.values()).filter(j=>j.pending).length
+   for(const card of keep){
+     if(running>=limit)break
+     const avatar=character(card)?.avatar
+     if(jobs.has(card)||!avatar||avatar==='none'||(prefs.quality==='light'&&card!==selected))continue
+     const job={abort:new AbortController(),avatar,pending:true}
+     jobs.set(card,job);running++;load(card,job)
+   }
+ }
+ function queue(){if(!scheduled&&shown)scheduled=requestAnimationFrame(pump)}
+ const io=typeof IntersectionObserver==='function'?new IntersectionObserver(changes=>{
+   if(!shown)return
+   for(const x of changes){
+     if(x.isIntersecting&&cards.contains(x.target))visible.add(x.target)
+     else visible.delete(x.target)
+   }
+   queue()
+ },{root:el}):null
  function release(){
-   clearTimeout(timer);read?.abort()
-   image.removeAttribute('src')
-   if(url)URL.revokeObjectURL(url)
-   url=null
+   clearTimeout(timer);cancelAnimationFrame(scheduled);scheduled=0
+   io?.disconnect();visible.clear()
+   for(const card of jobs.keys())retire(card)
+   image.replaceChildren();title.textContent=meta.textContent='';selected=null
  }
  function display(card){
-   if(!shown||!card||selected===card)return
+   if(!shown||!card||selected===card||!cards.contains(card))return
    selected=card
-   const token=++request
-   const img=card.querySelector('.avatar img')
-   title.textContent=card.querySelector('.ch_name')?.textContent?.trim()||''
-   release()
-   const src=img?.getAttribute('src')
-   if(!src)return
-   image.src=src
-   if(!card.hasAttribute('chid')||navigator.connection?.saveData||innerWidth<680||prefs.quality==='light')return
-   const avatar=window.SillyTavern?.getContext?.()?.characters?.[card.getAttribute('chid')]?.avatar
-   if(!avatar||avatar==='none')return
-   timer=setTimeout(async()=>{
-     if(token!==request||!shown||document.hidden)return
-     const ac=read=new AbortController()
-     try{
-       const response=await fetch('/characters/'+encodeURIComponent(avatar),{signal:ac.signal,priority:'low',cache:'force-cache'})
-       const blob=await gardenRead(response,6*1048576)
-       if(!blob||blob.size<24||ac.signal.aborted)return
-       const png=new DataView(await blob.slice(0,24).arrayBuffer())
-       if(png.getUint32(0)!==0x89504e47||png.getUint32(16)*png.getUint32(20)>10e6||png.getUint32(20)>5*png.getUint32(16)||ac.signal.aborted)return
-       const bitmap=await createImageBitmap(blob,{resizeWidth:Math.min(540,png.getUint32(16)),resizeQuality:'medium'})
-       try{
-         if(ac.signal.aborted||bitmap.height>2700)return
-         const canvas=document.createElement('canvas')
-         canvas.width=bitmap.width;canvas.height=bitmap.height
-         canvas.getContext('2d').drawImage(bitmap,0,0)
-         canvas.toBlob(out=>{
-           if(out&&token===request&&shown&&!ac.signal.aborted)image.src=url=URL.createObjectURL(out)
-         },'image/webp',.88)
-       }finally{bitmap.close()}
-     }catch{/* Keep the native thumbnail. */}
-   },320)
+   const c=character(card)
+   title.textContent=c?.name||card.querySelector('.ch_name')?.textContent?.trim()||''
+   const hours=(Date.now()-Number(c?.date_last_chat))/3600000
+   meta.textContent=c?.date_last_chat&&hours>=0?(hours<1?'最近一小时内':hours<24?Math.floor(hours)+' 小时前':Math.floor(hours/24)+' 天前')+'阅读':''
+   paint(card);queue()
  }
  function sync(){
    const next=!list.hidden&&getComputedStyle(list).display!=='none'
    if(next!==shown){
      shown=next;size(false);el.scrollTop=0
      b.classList.toggle('gd-gallery-open',shown)
-     selected=null;request++;release();title.textContent=''
+     release()
    }
    wide.hidden=back.hidden=shown
-   if(shown&&(!selected||!cards.contains(selected)||!selected.getClientRects().length)){
-     const item=Array.from(cards.querySelectorAll('.character_select,.group_select')).find(c=>c.getClientRects().length)
+   if(!shown)return
+   const items=Array.from(cards.querySelectorAll('.character_select,.group_select'))
+   for(const item of visible)if(!cards.contains(item))visible.delete(item)
+   io?.disconnect()
+   for(const item of items)io?.observe(item)
+   if(!selected||!cards.contains(selected)||!selected.getClientRects().length){
+     const id=context()?.characterId
+     const item=items.find(x=>id!=null&&x.dataset.chid===String(id)&&x.getClientRects().length)||items.find(x=>x.getClientRects().length)
      if(item)display(item)
-     else{selected=null;request++;release();title.textContent=''}
+     else release()
    }
+   queue()
  }
  const mo=new MutationObserver(sync)
  mo.observe(list,{attributes:true,attributeFilter:['style','class','hidden']})
  mo.observe(cards,{childList:true})
+ document.addEventListener('visibilitychange',queue,{signal})
  for(const event of ['pointerover','focusin','pointerdown'])cards.addEventListener(event,e=>{
-   display(e.target.closest('.character_select,.group_select'))
+   clearTimeout(timer)
+   const card=e.target.closest('.character_select,.group_select')
+   if(event==='pointerover'&&e.pointerType==='mouse')timer=setTimeout(()=>display(card),70)
+   else display(card)
  },{signal})
  document.addEventListener('pointermove',e=>{
    if(!shown||motion.matches||frame||prefs.quality==='light')return
    frame=requestAnimationFrame(()=>{
      frame=0
      const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5
-     image.style.transform='perspective(900px) translate3d('+x*24+'px,'+y*17+'px,0) rotateY('+x*9+'deg) rotateX('+(-y*6)+'deg)'
+     image.style.transform='perspective(900px) translate3d('+x*20+'px,'+y*15+'px,0) rotateY('+x*8+'deg) rotateX('+(-y*5)+'deg)'
    })
  },{signal,passive:true})
  sync()
  const initial=requestAnimationFrame(sync)
- return ()=>{shown=false;request++;release();cancelAnimationFrame(initial);cancelAnimationFrame(frame);mo.disconnect();stage.remove();back.remove();b.classList.remove('gd-gallery-open')}
+ return ()=>{shown=false;release();cancelAnimationFrame(initial);cancelAnimationFrame(frame);mo.disconnect();stage.remove();back.remove();b.classList.remove('gd-gallery-open')}
 }
 
 function gardenEditor(i,el,icon){
