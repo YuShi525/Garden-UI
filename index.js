@@ -129,7 +129,7 @@ function preferences(){
  row('恢复正文默认值','↺',()=>{
    const pos=panel.scrollTop
    for(const k of ['width','size','spacing','ink','quote'])commitPref(k,defaults[k])
-   preferences();panel.scrollTop=pos
+   preferences();panel.querySelectorAll('.gd-section-link')[1]?.click();panel.scrollTop=pos
  })
  host.insertAdjacentHTML('beforeend','<div class="gd-band">阅读背景</div>')
  readingStyle()
@@ -144,9 +144,33 @@ function preferences(){
  option('release','回收闲置大卡','checkbox','仅回收本次见过摘要的非当前大卡。依赖完整卡片的扩展建议保持关闭。')
  const script=option('scripts','缓存大型脚本序列化','checkbox',typeof JSON.rawJSON==='function'?'仅用于酒馆助手的大型脚本。与其他保存扩展冲突时请关闭。':'当前浏览器不支持 JSON.rawJSON。')
  if(typeof JSON.rawJSON!=='function'||typeof WeakRef!=='function'){script.disabled=true;script.checked=false}
- panel.scrollTop=0
+ // Personalization uses the same chapter rows, keeping its existing inputs.
+ const groups=new Map()
+ let section='界面与控件'
+ for(const node of Array.from(host.children).slice(2)){
+   if(node.classList.contains('gd-band')){section=node.textContent;node.remove();continue}
+   if(!groups.has(section))groups.set(section,[])
+   groups.get(section).push(node)
+ }
+ const back=host.querySelector('button')
+ const nav=document.createElement('nav');nav.className='gd-chapters'
+ host.children[1].after(nav)
+ function openSection(active){
+   nav.replaceChildren()
+   for(const [name,items] of groups){
+     for(const node of items)node.classList.toggle('gd-omit',active!==name)
+     if(active&&name!==active)continue
+     const btn=document.createElement('button')
+     btn.type='button';btn.className='gd-section-link';btn.textContent=name
+     btn.setAttribute('aria-expanded',String(!!active))
+     btn.onclick=()=>openSection(active?'':name);nav.append(btn)
+   }
+   back.onclick=active?()=>openSection(''):()=>show(-1)
+   back.setAttribute('aria-label',active?'返回分类':'返回设置')
+   panel.scrollTop=0
+ }
+ openSection('')
 }
-
 const icons=['M3 6h5m4 0h9M3 12h12m4 0h2M3 18h3m4 0h11M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0','M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3','M2 8V5h11v3M7.5 5v14m-3 0h6M15 11h7m-7 4h7m-7 4h7','M2 4q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 5v15','M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 20q0-7 8-7t8 7z','M2 4h20v16H2zM2 17l7-7 6 6 3-3 4 4M18 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0','M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10','M9 5H2v16h20V5h-7M10 2h4v5h-4zM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 18q4-6 8 0','M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20q0-6 7-6t7 6zM16 5a3 3 0 1 1 0 6m1 3q6 0 6 6h-5']
 const names='参数 接口 格式 世界书 用户 背景 扩展 人设 角色'.split(' '),refs=['#leftNavDrawerIcon','#API-status-top','.drawer-icon.fa-font','#WIDrawerIcon','.drawer-icon.fa-user-cog','.drawer-icon.fa-panorama','.drawer-icon.fa-cubes','.drawer-icon.fa-face-smile','#rightNavDrawerIcon']
 const svg=p=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="'+p+'"/></svg>'
@@ -436,13 +460,264 @@ function gardenCharacters(el,wide,size,signal){
  return ()=>{shown=false;release();cancelAnimationFrame(initial);cancelAnimationFrame(frame);mo.disconnect();stage.remove();back.remove();b.classList.remove('gd-gallery-open')}
 }
 
+// The native tree stays mounted. Hide only branches outside the current section,
+// so the host still owns change handlers, validation, sorting and API state.
+function gardenSections(i,el,wide,size,signal){
+ const nav=document.createElement('nav')
+ nav.className='gd-chapters';nav.setAttribute('aria-label',names[i]+'分类')
+ const back=panel.querySelector('.gd-cap button'),rootBack=back.onclick
+ const wall=i===5?panel.querySelector('.gd-band button'):null
+ const q=s=>el.querySelector(s),all=s=>Array.from(el.querySelectorAll(s))
+ const groups=new Map(),hidden=new Set(),heads=new Map()
+ let selected='',lastScroll=0,queued=0,editEnd,enabled=true
+ const add=(name,...nodes)=>{
+   const real=nodes.filter(Boolean)
+   if(!real.length)return
+   if(!groups.has(name))groups.set(name,new Set())
+   for(const node of real)groups.get(name).add(node)
+ }
+ const children=node=>Array.from(node?.children||[]).filter(x=>!x.matches('script,style,template,hr,.gd-chapters'))
+ function collect(){
+   groups.clear();heads.clear()
+   const top=children(el)
+   if(i===0){
+     const presets=q('#respective-presets-block')
+     for(const select of all('#respective-presets-block select[data-preset-manager-for],#settings_preset_openai,#settings_preset,#settings_preset_novel,#settings_preset_textgenerationwebui')){
+       add('',select,select.nextElementSibling?.matches('.select2-container')&&select.nextElementSibling)
+     }
+     if(!groups.has(''))add('',presets)
+     add('预设管理',presets)
+     add('上下文与回复',q('#common-gen-settings-block'))
+     const ranges=q('#range_block_openai')
+     let advanced=false
+     for(const block of children(ranges)){
+       const prompt=block.matches('.inline-drawer')
+       add(prompt?'快捷提示词':advanced?'采样与生成':'上下文与回复',block)
+       if(block.querySelector('#stream_toggle'))advanced=true
+     }
+     const api=q('#main_api')||$('#main_api')
+     if(api&&api.value&&api.value!=='openai'){
+       groups.delete('快捷提示词');groups.delete('采样与生成')
+       add('采样与生成',q('#respective-ranges-and-temps'),q('#advanced-ai-config-block'))
+     }else{
+       const oa=children(q('#openai_settings'))
+       for(const block of oa)add(block.querySelector('#completion_prompt_manager')?'提示词':block.querySelector('#logit_bias_openai')?'词元偏置':'生成行为',block)
+       if(!groups.has('提示词'))add('提示词',q('#completion_prompt_manager'))
+     }
+     add('操作说明',...top.filter(x=>!x.matches('.scrollableInner,.drag-grabber,#lm_button_panel_pin_div')))
+   }else if(i===1){
+     const main=q('#main-API-selector-block')?.parentElement
+     if(!main)add('连接配置',...top)
+     else{
+       const profiles=top.filter(x=>x!==main&&x.querySelector('#connection_profiles'))
+       add('连接配置',...profiles)
+       for(const x of children(main)){
+         if(x.id==='main-API-selector-block')add('接口类型与来源',x)
+         else if(x.id==='openai_api'&&q('#main_api')?.value==='openai'){
+           for(const node of children(x)){
+             if(node.matches('h4,#chat_completion_source')||node.previousElementSibling?.id==='chat_completion_source'&&node.matches('.select2-container'))add('接口类型与来源',node)
+             else if(node.matches('.inline-drawer,#ReverseProxyWarningMessage'))add('反向代理',node)
+             else if(node.matches('#model_sorting_form,#prompt_post_processing_form'))add('排序与后处理',node)
+             else add('模型与连接',node)
+           }
+         }
+         else if(x.matches('#openai_api,#kobold_horde,#kobold_api,#novel_api,#textgenerationwebui_api'))add('模型与连接',x)
+         else add('连接配置',x)
+       }
+       add('连接与密钥管理',...top.filter(x=>x!==main&&!profiles.includes(x)&&x.id!=='title_api'))
+     }
+   }else if(i===2){
+     const wrap=q('#ContextSettings')?.parentElement
+     add('模板管理',...top.filter(x=>x!==wrap))
+     for(const x of children(wrap)){
+       if(x.id==='ContextSettings')add('上下文模板',x)
+       else if(x.id==='InstructSettingsColumn'){
+         for(const y of children(x))add(y.id==='InstructSequencesColumn'?'指令序列':'指令模板',y)
+       }else if(x.id==='SystemPromptColumn'){
+         children(x).forEach((y,k)=>add(['系统提示词','系统提示词','停止字符串','分词器','推理设置','其他格式'][k]||'其他格式',y))
+       }else add('其他格式',x)
+     }
+   }else if(i===4){
+     add('账户与语言',...top.filter(x=>x.id!=='user-settings-block-content'))
+     const parts={CharacterHandlingToggles:'角色处理',MiscellaneousToggles:'其他设置',ChatMessageHandlingToggles:'聊天与消息',AutoCompleteToggle:'自动补全',STscriptToggles:'脚本设置'}
+     for(const x of children(q('#user-settings-block-content'))){
+       if(x.id==='UI-Theme-Block'){
+         for(const y of children(x)){
+           if(y.getAttribute('name')!=='themeElements'){add('界面主题',y);continue}
+           for(const z of children(y))add(({AvatarAndChatDisplay:'头像与显示',FontBlurChatWidthBlock:'字号与布局',themeToggles:'界面行为'})[z.getAttribute('name')]||'主题颜色',z)
+         }
+       }else{
+         for(const y of children(x)){
+           for(const z of y.id==='power-user-option-checkboxes'?children(y):[y])add(parts[z.getAttribute('name')]||'其他设置',z)
+         }
+       }
+     }
+   }else if(i===5){
+     add('显示与管理',q('.bg-header-row-1'),q('#form_bg_upload'))
+     add('背景图库',q('.bg-header-row-2'),q('#bg_tabs'),q('#bg-scroll-top'))
+     for(const x of top)if(!x.matches('#bg-header-fixed,#bg_tabs,#bg-scroll-top,#form_bg_upload'))add('显示与管理',x)
+   }else if(i===6){
+     const wrap=q('.extensions_block')
+     for(const [k,x] of children(wrap).entries()){
+       if(x.matches('#extensions_settings,#extensions_settings2')){
+         for(const item of children(x)){
+           if(!item.childElementCount&&!item.textContent.trim())continue
+           const head=item.querySelector('.inline-drawer-header,.inline-drawer-toggle,h3,h4')
+           const label=((head?.querySelector('span[data-i18n]')||head?.querySelector('b,strong,[data-i18n]:not(i):not(a)'))?.textContent?.trim()||head?.textContent.trim()||item.getAttribute('aria-label')||item.id.replace(/_container$/,'')||'其他扩展').replace(/\s+/g,' ').slice(0,65)
+           add(label,item)
+           if(head)heads.set(item,head)
+         }
+       }else add(k===0?'扩展管理':'旧版 Extras API',x)
+     }
+     for(const x of top)if(x!==wrap)add('扩展管理',x)
+   }else if(i===7){
+     const left=q('.persona_management_left_column'),right=q('.persona_management_current_persona')
+     add('',q('#user_avatar_block'))
+     add('选择与创建',left)
+     add('当前人设',q('#persona_controls'))
+     for(const [k,x] of children(right).entries()){
+       if(k===0||x.id==='persona_controls')continue
+       add(k<6?'人设描述':'关联与锁定',x)
+     }
+     add('全局设置',q('.persona_management_global_settings'))
+     const area=q('#persona-management-block')
+     add('导入与备份',...children(area?.parentElement).filter(x=>x!==area))
+   }else if(i===8){
+     add('',q('#avatar_div_div'),q('#rm_button_selected_ch'))
+     add('角色管理',q('#avatar-and-name-block'),q('#rm_PinAndTabs'),q('#CharListButtonAndHotSwaps'))
+     add('创作者注释',q('#spoiler_free_desc'),q('#creators_note_desc_hidden'))
+     add('角色描述',q('#descriptionWrapper'))
+     add('开场白',q('#firstMessageWrapper'))
+     for(const x of children(q('#form_create')))if(!x.matches('#avatar-and-name-block,#spoiler_free_desc,#creators_note_desc_hidden,#descriptionWrapper,#firstMessageWrapper,#hidden-divs'))add('角色管理',x)
+   }
+ }
+ function clear(){
+   for(const x of hidden)x.classList.remove('gd-omit')
+   hidden.clear()
+ }
+ function prune(root,targets){
+   for(const x of root.children){
+     if(x===nav||(i===8&&x.matches('#rm_characters_block,#rm_group_chats_block,#rm_character_import'))||x.matches('script,style,template')||targets.has(x))continue
+     if(Array.from(targets).some(t=>x.contains(t)))prune(x,targets)
+     else{x.classList.add('gd-omit');hidden.add(x)}
+   }
+ }
+ function go(name){
+   if(!selected)lastScroll=el.scrollTop
+   editEnd?.();dismissPicker?.()
+   if(b.classList.contains('gd-center'))size(false)
+   selected=name;render()
+   el.scrollTop=name?0:lastScroll
+   if(name&&i===6){
+     for(const item of groups.get(name)||[]){
+       const h=heads.get(item),toggle=h?.matches('.inline-drawer-toggle')?h:h?.querySelector('.inline-drawer-toggle')
+       const content=h?.closest('.inline-drawer')?.querySelector('.inline-drawer-content')
+       if(toggle&&content&&getComputedStyle(content).display==='none')toggle.click()
+     }
+   }
+ }
+ function render(){
+   clear();collect()
+   enabled=i!==8||(!b.classList.contains('gd-gallery-open')&&!!q('#rm_ch_create_block')&&getComputedStyle(q('#rm_ch_create_block')).display!=='none')
+   if(!enabled||!groups.has(selected))selected=''
+   
+   el.classList.toggle('gd-catalog',enabled)
+   el.classList.toggle('gd-at-index',enabled&&!selected)
+   el.classList.toggle('gd-prompts',i===0&&selected==='提示词')
+   nav.replaceChildren();nav.hidden=!enabled
+   if(i===0)wide.hidden=selected!=='提示词'
+   if(wall)wall.hidden=selected!=='显示与管理'
+   back.onclick=selected?()=>go(''):rootBack
+   back.setAttribute('aria-label',selected?'返回分类':'返回设置')
+   if(!enabled)return
+   const targets=groups.get(selected)||new Set()
+   prune(el,targets)
+   for(const name of selected?[selected]:groups.keys()){
+     if(!name)continue
+     const btn=document.createElement('button')
+     btn.type='button';btn.className='gd-section-link';btn.textContent=name
+     btn.setAttribute('aria-expanded',String(!!selected))
+     btn.onclick=()=>go(selected?'':name)
+     nav.append(btn)
+   }
+   if(selected)el.prepend(nav)
+   else el.append(nav)
+   if(i===0&&selected==='上下文与回复')for(const field of all('#openai_max_tokens,#n_openai'))modelField(field)
+   if(i===1&&selected)for(const field of all('#custom_model_id,#custom_model_textgenerationwebui,#generic_model_textgenerationwebui,#azure_deployment_name'))modelField(field)
+ }
+ const editors=new Map()
+ function modelField(field){
+   if(editors.has(field)){editors.get(field).sync();return}
+   const box=document.createElement('div')
+   box.className='gd-field-edit'
+   const summary=document.createElement('button'),value=document.createElement('span')
+   summary.type='button';summary.className='gd-section-link';summary.append(({azure_deployment_name:'部署名称',openai_max_tokens:'最大回复长度',n_openai:'每次生成候选数'})[field.id]||'模型名称',value)
+   const sync=()=>{value.textContent=field.value||'点击输入';summary.disabled=field.disabled||field.readOnly}
+   box.sync=sync;sync();box.append(summary)
+   field.before(box);field.classList.add('gd-source-field')
+   editors.set(field,box)
+   for(const t of ['input','change'])field.addEventListener(t,sync,{signal})
+   summary.onclick=()=>{
+     if(box.childElementCount>1){editEnd?.();return}
+     editEnd?.();sync()
+     if(summary.disabled)return
+     const draft=document.createElement('input'),save=document.createElement('button'),cancel=document.createElement('button')
+     if(field.type==='number'){
+       draft.type='number';draft.required=true
+       for(const attr of ['min','max','step'])if(field.hasAttribute(attr))draft.setAttribute(attr,field.getAttribute(attr))
+     }
+     draft.value=field.value;draft.placeholder=field.placeholder;draft.autocomplete='off'
+     draft.setAttribute('aria-label',summary.firstChild.textContent)
+     if(field.hasAttribute('list'))draft.setAttribute('list',field.getAttribute('list'))
+     save.type=cancel.type='button';save.textContent='保存';cancel.textContent='取消'
+     const end=()=>{draft.remove();save.remove();cancel.remove();editEnd=null;sync()}
+     editEnd=end;cancel.onclick=end
+     save.onclick=()=>{
+       if(!draft.reportValidity())return
+       const next=draft.value;end()
+       if(field.disabled||field.readOnly||next===field.value)return
+       field.value=next
+       for(const t of ['input','change'])field.dispatchEvent(new Event(t,{bubbles:true}))
+       sync()
+     }
+     draft.onkeydown=e=>{
+       if(e.isComposing)return
+       if(['Enter','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();if(e.key==='Enter')save.click();else end()}
+     }
+     box.append(draft,save,cancel);draft.focus()
+   }
+ }
+ el.append(nav)
+ const request=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;render()})}
+ const observer=new MutationObserver(request)
+ if(i===6)for(const x of all('.extensions_block,#extensions_settings,#extensions_settings2,#extensions_settings>div,#extensions_settings2>div'))observer.observe(x,{childList:true})
+ if(i===8)for(const x of all('#rm_ch_create_block,#rm_characters_block'))observer.observe(x,{attributes:true,attributeFilter:['style','hidden']})
+ if(i===1){
+   const region=q('#main-API-selector-block')?.parentElement
+   if(region)observer.observe(region,{childList:true})
+   const late=new MutationObserver(changes=>{
+     if(changes.some(c=>[...c.addedNodes,...c.removedNodes].some(x=>x!==nav&&x.nodeType===1)))request()
+   })
+   late.observe(el,{childList:true});signal.addEventListener('abort',()=>late.disconnect(),{once:true})
+   q('#main_api')?.addEventListener('change',request,{signal})
+   el.addEventListener('change',()=>requestAnimationFrame(()=>{for(const [x,node] of editors)node.querySelector('span').textContent=x.value||'点击输入'}),{signal})
+ }
+ render()
+ if(i===8)request()
+ return ()=>{
+   observer.disconnect();cancelAnimationFrame(queued);clear();editEnd?.()
+   for(const [field,node] of editors){node.remove();field.classList.remove('gd-source-field')}
+   nav.remove();el.classList.remove('gd-catalog','gd-at-index','gd-prompts');back.onclick=rootBack
+ }
+}
+
 function gardenEditor(i,el,icon){
  const ac=new AbortController(),signal=ac.signal
  const pin=!el.classList.contains('pinnedOpen'),pinIcon=!icon.classList.contains('drawerPinnedOpen')
  if(pin)el.classList.add('pinnedOpen')
  if(pinIcon)icon.classList.add('drawerPinnedOpen')
  const wide=document.createElement('button')
- wide.className='gd-expand';wide.type='button';if(i!==1&&i!==2)panel.querySelector('.gd-cap').append(wide)
+ wide.className='gd-expand';wide.type='button';if(i===0||i===3)panel.querySelector('.gd-cap').append(wide)
  function size(on){
    dismissPicker?.();b.classList.toggle('gd-center',on)
    wide.setAttribute('aria-pressed',String(on));wide.innerHTML=svg(on?'M4 4H20V20H4ZM14 4V20M7 12H11M9 10L11 12L9 14':'M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14')
@@ -456,30 +731,7 @@ function gardenEditor(i,el,icon){
  size(false);wide.onclick=()=>size(!b.classList.contains('gd-center'))
  const cleanup=[]
  if(i===8)cleanup.push(gardenCharacters(el,wide,size,signal))
- if(i===0){
-   const stream=el.querySelector('#stream_toggle')?.closest('.range-block')
-   const common=el.querySelector('#common-gen-settings-block')
-   for(const anchor of [stream,common]){
-     if(!anchor)continue
-     const btn=document.createElement('button')
-     btn.type='button';btn.className='gd-more'+(anchor===common?' gd-other':'')
-     btn.textContent='高级生成参数';btn.setAttribute('aria-expanded','false')
-     btn.onclick=()=>{
-       const open=el.classList.toggle('gd-tuning')
-       el.querySelectorAll('.gd-more').forEach(x=>x.setAttribute('aria-expanded',String(open)))
-       if(open&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-         for(const node of [stream?.nextElementSibling?.nextElementSibling,el.querySelector('#openai_settings>div')])
-           node?.animate([{opacity:.3,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:155})
-     }
-     anchor.after(btn);cleanup.push(()=>btn.remove())
-   }
-   const ranges=el.querySelector('#range_block_openai')
-   function sync(){
-     el.classList.toggle('gd-chat-api',!!stream&&!!ranges&&getComputedStyle(ranges).display!=='none')
-   }
-   sync()
-   if(ranges){const mo=new MutationObserver(sync);mo.observe(ranges,{attributes:true,attributeFilter:['style','class']});cleanup.push(()=>mo.disconnect())}
- }
+ if(i!==3)cleanup.push(gardenSections(i,el,wide,size,signal))
  if(i===3){
    const list=el.querySelector('#world_popup_entries_list')
    if(list){
@@ -658,7 +910,7 @@ function show(i){
 toggle.onclick=()=>panel.inert?show(-1):close()
 document.addEventListener('keydown',e=>{
  if(gardenVariant&&e.altKey&&e.code==='KeyG'&&!demo)mode(!active)
- if(e.key==='Escape'&&!dismissPicker&&!$('#completion_prompt_manager_popup')?.getClientRects().length&&!panel.inert&&!$('dialog[open],.select2-container--open')&&!e.defaultPrevented){if(page>=0)show(-1);else close()}
+ if(e.key==='Escape'&&!dismissPicker&&!$('#completion_prompt_manager_popup')?.getClientRects().length&&!panel.inert&&!$('dialog[open],.select2-container--open')&&!e.defaultPrevented){if(page>=0)panel.querySelector('.gd-cap button')?.click();else close()}
 })
 if(demo){
  const chat=$('#chat'),stop=$('#mes_stop'),send=$('#send_but')
