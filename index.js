@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const basePrefs={plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const basePrefs={headFloor:true,headTime:true,headTokens:false,midFace:true,midName:true,plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
 for(const variant of ['day','night']){
@@ -30,7 +30,54 @@ function typeset(){
    else b.style.setProperty(prop,(key==='spacing'?prefs[key]/100:prefs[key])+unit)
  }
 }
+function chapterText(id,timer,count){
+ const parts=[]
+ if(prefs.headFloor && /^\d+$/.test(id))parts.push('第 '+id.padStart(3,'0')+' 楼')
+ const secs=parseFloat(timer)
+ if(prefs.headTime && Number.isFinite(secs)&&secs>=0){
+   const m=Math.floor(secs/60),s=+(secs%60).toFixed(1)
+   parts.push((m?m+' 分 ':'')+s+' 秒')
+ }
+ if(prefs.headTokens && /^\d+$/.test(count))parts.push(Number(count).toLocaleString('en-US')+' Token')
+ return parts.join('  ·  ')
+}
+let chapterKey='',chapterWatch
+function chapters(){
+ const on=b.classList.contains('gd-on'),chat=$('#chat')
+ const key=[on,prefs.headFloor,prefs.headTime,prefs.headTokens].join('/')
+ b.classList.toggle('gd-mid-face',prefs.midFace)
+ b.classList.toggle('gd-mid-name',prefs.midName)
+ if(!chat||chapterKey===key)return
+ chapterKey=key
+ chapterWatch?.disconnect()
+ if(!on){chat.querySelectorAll(':scope > .mes > .gd-chapter').forEach(n=>n.remove());return}
+ function draw(row){
+   if(row?.parentElement!==chat||!row.matches('.mes'))return
+   const wrap=row.querySelector(':scope > .mesAvatarWrapper')
+   if(!wrap)return
+   const read=s=>wrap.querySelector(s)?.textContent.trim()||''
+   const label=chapterText(row.getAttribute('mesid')||read('.mesIDDisplay').replace('#',''),read('.mes_timer'),read('.tokenCounterDisplay').replace(/t$/i,''))
+   let head=row.querySelector(':scope > .gd-chapter')
+   if(!head){
+     head=document.createElement('div');head.className='gd-chapter'
+     head.append(document.createElement('span'));row.prepend(head)
+   }
+   if(head.firstChild.textContent!==label)head.firstChild.textContent=label
+ }
+ chapterWatch=new MutationObserver(records=>{
+   const rows=new Set()
+   for(const r of records){
+     if(r.target===chat){for(const n of r.addedNodes)if(n.nodeType===1)rows.add(n)}
+     else if(r.type==='attributes'||r.target.classList?.contains('mes'))rows.add(r.target)
+     else if(r.target.matches?.('.mesIDDisplay,.mes_timer,.tokenCounterDisplay'))rows.add(r.target.parentElement?.parentElement)
+   }
+   rows.forEach(draw)
+ })
+ Array.from(chat.children).forEach(draw)
+ chapterWatch.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['mesid']})
+}
 function palette(){
+ chapters()
  b.style.setProperty('--gd-cn',prefs.cn);b.style.setProperty('--gd-en',prefs.en)
  typeset()
  for(const k of ['ink','quote'])b.style.setProperty('--gd-'+k+'-text',prefs[k])
@@ -131,6 +178,12 @@ function preferences(){
    for(const k of ['width','size','spacing','ink','quote'])commitPref(k,defaults[k])
    preferences();panel.querySelectorAll('.gd-section-link')[1]?.click();panel.scrollTop=pos
  })
+ host.insertAdjacentHTML('beforeend','<div class="gd-band">消息页眉</div>')
+ option('headFloor','楼层编号')
+ option('headTime','生成耗时','checkbox','超过一分钟显示分和秒。')
+ option('headTokens','本条消息 Token 总数','checkbox','只显示酒馆已记录的数据。没有可显示的项目时，以小花分隔。')
+ option('midFace','头像居中','checkbox','关闭后头像靠左。')
+ option('midName','人名居中','checkbox','关闭后人名靠左。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">阅读背景</div>')
  readingStyle()
  host.insertAdjacentHTML('beforeend','<div class="gd-band">标题颜色</div>')
@@ -209,7 +262,7 @@ function fitGarden(on){
  }
 }
 function mode(v){if(v&&!gardenVariant)return
- active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
+ active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
 const end=$('#mes_stop'),right=$('#rightSendForm')
 if(end&&right){
  const sync=()=>right.classList.toggle('gd-busy',getComputedStyle(end).display!=='none')
