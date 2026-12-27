@@ -1438,3 +1438,85 @@ body.gd-on #left-nav-panel.gd-sheet.gd-classic:not(.gd-tuning) #advanced-ai-conf
 body.gd-on #left-nav-panel.gd-sheet.gd-classic:not(.gd-tuning) #respective-ranges-and-temps>div:not(#range_block_openai){display:none!important}
 
 body.gd-on.gd-center #right-nav-panel.gd-sheet #avatar_div #avatar_div_div{width:min(100%,126px,24dvh)!important;max-height:none!important}
+
+/* Message actions: native visibility, events, key bindings and tooltips stay in charge. */
+body.gd-on #chat>.mes>.mes_block>.ch_name{align-items:center;flex-wrap:wrap;row-gap:5px}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons{min-width:0;max-width:100%;align-items:center;box-sizing:border-box;gap:5px}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>:is(.extraMesButtonsHint,.mes_edit){
+ box-sizing:border-box;min-width:32px;min-height:32px;padding:0;text-align:center;
+ font-size:14px;line-height:32px;cursor:pointer;flex:none
+}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>:is(.extraMesButtonsHint,.mes_edit):not([style*="opacity"]){opacity:.8}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtonsHint::before{
+ content:"";display:inline-block;vertical-align:middle;width:21px;height:21px;
+ background:currentColor;--gd-petal-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.35%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%222.3%22%2F%3E%3Cpath%20transform%3D%22rotate(0%2012%2012)%22%20d%3D%22M12%209.5C8%207%209.5%203%2012%201.5C14.5%203%2016%207%2012%209.5Z%22%2F%3E%3Cpath%20transform%3D%22rotate(60%2012%2012)%22%20d%3D%22M12%209.5C8%207%209.5%203%2012%201.5C14.5%203%2016%207%2012%209.5Z%22%2F%3E%3Cpath%20transform%3D%22rotate(120%2012%2012)%22%20d%3D%22M12%209.5C8%207%209.5%203%2012%201.5C14.5%203%2016%207%2012%209.5Z%22%2F%3E%3Cpath%20transform%3D%22rotate(180%2012%2012)%22%20d%3D%22M12%209.5C8%207%209.5%203%2012%201.5C14.5%203%2016%207%2012%209.5Z%22%2F%3E%3Cpath%20transform%3D%22rotate(240%2012%2012)%22%20d%3D%22M12%209.5C8%207%209.5%203%2012%201.5C14.5%203%2016%207%2012%209.5Z%22%2F%3E%3Cpath%20transform%3D%22rotate(300%2012%2012)%22%20d%3D%22M12%209.5C8%207%209.5%203%2012%201.5C14.5%203%2016%207%2012%209.5Z%22%2F%3E%3C%2Fsvg%3E");
+ -webkit-mask:var(--gd-petal-icon) center/contain no-repeat;mask:var(--gd-petal-icon) center/contain no-repeat;
+ pointer-events:none;transition:transform .24s ease
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtonsHint:hover::before{transform:rotate(30deg)}
+}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons:has(>.extraMesButtons.visible),
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons{
+ flex:1 0 100%;max-width:100%;min-width:0;box-sizing:border-box;border-block:1px solid var(--line);
+ padding:4px 0;margin:4px 0;box-shadow:none!important;filter:none!important;align-items:center
+}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons,
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons{
+ flex-wrap:wrap!important;justify-content:flex-start;gap:2px 4px!important;overflow:visible;float:none
+}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons{min-width:0;flex:1 1 auto}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_button,
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.menu_button{
+ box-sizing:border-box;aspect-ratio:auto!important;flex:none;width:auto!important;min-width:34px;height:auto!important;min-height:34px;
+ padding:7px 9px!important;margin:0!important;border:0!important;border-radius:6px;
+ color:var(--wine)!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;
+ filter:none!important;white-space:nowrap;cursor:pointer;opacity:.88;transition:background-color .14s,color .14s
+}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_translate::before{content:'翻译';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.sd_message_gen::before{content:'绘图';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_narrate::before{content:'朗读';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_prompt::before{content:'提示词';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_hide::before{content:'排除';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_unhide::before{content:'纳入';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_media_gallery::before{content:'图库';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_media_list::before{content:'列表';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_embed::before{content:'附件';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_swipe_picker::before{content:'回复历史';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_create_bookmark::before{content:'检查点';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_create_branch::before{content:'分支';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_copy::before{content:'复制';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_done::before{content:'保存';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_copy::before{content:'复制';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_add_reasoning::before{content:'加推理';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_delete::before{content:'删除';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_up::before{content:'上移';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_down::before{content:'下移';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_cancel::before{content:'取消';font:400 14px/1.45 var(--book);letter-spacing:.03em}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_done{background:var(--gd-choice)!important;color:var(--gd-choice-ink)!important;opacity:1}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_delete{color:#9b4141!important}
+body.gd-on.gd-night #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_delete{color:#efa998!important}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_cancel{margin-left:auto!important}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.menu_button:is(.disabled,[aria-disabled=true]){opacity:.35}
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.menu_button:is(:hover,:focus-visible),
+body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_button:is(:hover,:focus-visible){
+ background:var(--gd-hover)!important;opacity:1
+}
+body.gd-on #chat>.mes>.mes_block>.mes_text>textarea#curEditTextarea{
+ display:block;box-sizing:border-box;width:100%;min-height:7em;margin:8px 0 14px;
+ padding:14px clamp(12px,2vw,22px);border:1px solid var(--line)!important;border-radius:12px;
+ background:var(--gd-fieldaa,#fff8efaa)!important;color:var(--gd-ink-text,var(--gd-type))!important;
+ font:400 var(--gd-text-size,17px)/var(--gd-text-spacing,1.98) var(--book)!important;
+ text-shadow:none!important;box-shadow:none!important;caret-color:var(--wine);resize:vertical;
+ scrollbar-width:thin;scrollbar-color:var(--gd-secondary) transparent;transition:border-color .18s
+}
+body.gd-on #chat>.mes>.mes_block>.mes_text>textarea#curEditTextarea:focus{
+ border-color:var(--wine)!important;outline:none
+}
+@media(pointer:coarse){
+ body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.menu_button,
+ body.gd-on #chat>.mes>.mes_block>.ch_name>.mes_buttons>.extraMesButtons>.mes_button{min-height:40px;padding-block:10px!important}
+}
+body.gd-on #top-settings-holder #right-nav-panel.gd-at-index #avatar-and-name-block{
+ padding-bottom:clamp(18px,2.6dvh,28px)!important
+}
