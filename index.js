@@ -144,6 +144,7 @@ function preferences(){
  option('release','回收闲置大卡','checkbox','仅回收本次见过摘要的非当前大卡。依赖完整卡片的扩展建议保持关闭。')
  const script=option('scripts','缓存大型脚本序列化','checkbox',typeof JSON.rawJSON==='function'?'仅用于酒馆助手的大型脚本。与其他保存扩展冲突时请关闭。':'当前浏览器不支持 JSON.rawJSON。')
  if(typeof JSON.rawJSON!=='function'||typeof WeakRef!=='function'){script.disabled=true;script.checked=false}
+ if(classic){panel.scrollTop=0;return}
  // Personalization uses the same chapter rows, keeping its existing inputs.
  const groups=new Map()
  let section='界面与控件'
@@ -224,7 +225,7 @@ const ids=['left-nav-panel','rm_api_block','AdvancedFormatting','WorldInfo','use
 let current=null
 // A short-lived picker for plain selects. Leave Select2 and multiple selects intact.
 let dismissPicker
-function gardenPicker(select){
+function gardenPicker(select,anchor=select){
  dismissPicker?.()
  const box=document.createElement('div'),search=document.createElement('input'),list=document.createElement('div')
  box.className='gd-picker';search.type='search';search.placeholder='搜索…';search.setAttribute('aria-label','搜索选项')
@@ -235,7 +236,7 @@ function gardenPicker(select){
  let rows=[],cursor=-1
  function end(focus=false){
    ac.abort();box.remove();dismissPicker=null
-   if(focus&&select.isConnected)select.focus({preventScroll:true})
+   if(focus&&anchor.isConnected)anchor.focus({preventScroll:true})
  }
  dismissPicker=end
  function move(n,scroll=true){
@@ -272,7 +273,7 @@ function gardenPicker(select){
    list.append(frag);move(Math.max(0,rows.findIndex(r=>r.getAttribute('aria-selected')==='true')))
  }
  function place(){
-   const r=select.getBoundingClientRect(),v=window.visualViewport
+   const r=anchor.getBoundingClientRect(),v=window.visualViewport
    const top=v?.offsetTop||0,bottom=top+(v?.height||innerHeight),above=r.top-top,below=bottom-r.bottom
    const w=Math.min(Math.max(r.width,270),innerWidth-22)
    box.style.width=w+'px';box.style.left=Math.max(10,Math.min(r.left,innerWidth-w-10))+'px'
@@ -305,6 +306,48 @@ for(const kind of ['mousedown','click','keydown'])document.addEventListener(kind
  if(kind!=='mousedown')gardenPicker(s)
 },true)
 
+// Both views use the same portrait layers and particle painter.
+function portraitLayers(){
+ return '<div class="gd-portrait"><div class="gd-halo"></div><div class="gd-plane"><div class="gd-art"></div></div><div class="gd-dust"></div></div>'
+}
+function tiltPortrait(plane,dust,x,y){
+ plane.style.transform='translate3d('+x*16+'px,'+y*11+'px,0) rotateY('+x*10+'deg) rotateX('+(-y*7)+'deg)'
+ dust.style.transform='translate('+x*26+'px,'+y*18+'px)'
+}
+function galleryEffects(dust,low){
+ let worker,local,quality
+ function stop(){
+   worker?.terminate();worker=null
+   local?.onmessage({data:{run:false}});local=null
+   dust.replaceChildren();quality=null
+ }
+ function start(fallback=false){
+   if(quality===prefs.quality)return
+   stop();quality=prefs.quality
+   const fine=quality==='fine'
+   const canvas=document.createElement('canvas')
+   canvas.width=low?300:480;canvas.height=low?400:640
+   dust.append(canvas)
+   const config={kind:'init',rate:fine?(low?22:30):(low?12:18),count:fine?(low?22:36):(low?12:20),run:true}
+   if(!fallback&&window.Worker&&canvas.transferControlToOffscreen){
+     const retry=()=>{if(worker){stop();start(true)}}
+     try{
+       const url=URL.createObjectURL(new Blob(['(',gardenPainter.toString(),')()'],{type:'text/javascript'}))
+       try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+       const owner=worker
+       worker.onerror=()=>{if(worker===owner)retry()}
+       const off=canvas.transferControlToOffscreen()
+       worker.postMessage({...config,canvas:off},[off])
+       return
+     }catch{stop();return start(true)}
+   }
+   local={}
+   gardenPainter(local)
+   local.onmessage({data:{...config,canvas,rate:12,count:12}}).catch(stop)
+ }
+ return {start,stop}
+}
+
 function gardenCharacters(el,wide,size,signal){
  const list=el.querySelector('#rm_characters_block'),cards=el.querySelector('#rm_print_characters_block')
  if(!list||!cards)return ()=>{}
@@ -314,9 +357,10 @@ function gardenCharacters(el,wide,size,signal){
  panel.querySelector('.gd-band').append(back)
  const stage=document.createElement('aside')
  stage.id='gd-gallery';stage.setAttribute('aria-hidden','true')
- stage.innerHTML='<div><figure></figure></div><strong></strong><small></small>'
+ stage.innerHTML=portraitLayers()+'<strong></strong><small></small>'
  b.append(stage)
- const image=stage.querySelector('figure'),title=stage.querySelector('strong')
+ const plane=stage.querySelector('.gd-plane'),dust=stage.querySelector('.gd-dust')
+ const image=stage.querySelector('.gd-art'),title=stage.querySelector('strong')
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  // Keep native card images intact. Only decode visible covers, sharing the
  // selected cover with the portrait. Retire pixel buffers when out of view.
@@ -324,6 +368,7 @@ function gardenCharacters(el,wide,size,signal){
  const visible=new Set(),jobs=new Map()
  const mobile=matchMedia('(pointer:coarse), (max-width:900px)')
  let selected,frame=0,timer,shown=false,scheduled=0
+ const particles=galleryEffects(dust,mobile.matches||navigator.deviceMemory<=4)
  const context=()=>window.SillyTavern?.getContext?.()
  const character=card=>{
    const id=card?.dataset.chid||card?.getAttribute('chid')
@@ -336,19 +381,50 @@ function gardenCharacters(el,wide,size,signal){
    if(job.canvas){job.canvas.remove();job.canvas.width=0}
    jobs.delete(card)
  }
+ let revision=0,fadeTimer,thumbTimer
  function paint(card){
    if(card!==selected)return
+   clearTimeout(thumbTimer)
+   const token=++revision
    const canvas=jobs.get(card)?.canvas
+   let next
    if(canvas){
-     const copy=document.createElement('canvas')
-     copy.width=canvas.width;copy.height=canvas.height
-     copy.getContext('2d').drawImage(canvas,0,0)
-     image.replaceChildren(copy)
+     next=document.createElement('canvas')
+     next.width=canvas.width;next.height=canvas.height
+     next.getContext('2d').drawImage(canvas,0,0)
    }else{
      const thumb=card?.querySelector('.avatar img')
-     if(thumb)image.replaceChildren(thumb.cloneNode(false))
-     else image.replaceChildren()
+     if(thumb){next=thumb.cloneNode(false);next.loading='eager'}
    }
+   function reveal(){
+     if(token!==revision||!shown||selected!==card)return
+     clearTimeout(fadeTimer)
+     const previous=image.lastElementChild
+     if(motion.matches||prefs.quality==='light'){
+       image.replaceChildren(...(next?[next]:[]));return
+     }
+     // Retain the outgoing cover until the next image has decoded.
+     while(image.childElementCount>1)image.firstElementChild.remove()
+     if(previous){
+       previous.style.setProperty('--gd-leaving',getComputedStyle(previous).opacity)
+       previous.classList.add('gd-outgoing')
+     }
+     if(next)image.append(next)
+     fadeTimer=setTimeout(()=>previous?.remove(),450)
+   }
+   const ready=()=>{
+     if(token!==revision)return
+     if(image.lastElementChild&&!motion.matches&&prefs.quality!=='light')thumbTimer=setTimeout(reveal,135)
+     else reveal()
+   }
+   if(next?.decode)next.decode().then(ready,()=>{next=null;ready()})
+   else reveal()
+ }
+ function effects(){
+   const run=shown&&!!selected&&!document.hidden&&!motion.matches&&prefs.quality!=='light'
+   stage.classList.toggle('gd-still',!run)
+   if(run)particles.start()
+   else{particles.stop();plane.style.transform=dust.style.transform=''}
  }
  async function load(card,job){
    const {signal}=job.abort
@@ -402,6 +478,7 @@ function gardenCharacters(el,wide,size,signal){
    queue()
  },{root:el}):null
  function release(){
+   revision++;clearTimeout(thumbTimer);clearTimeout(fadeTimer);particles.stop()
    clearTimeout(timer);cancelAnimationFrame(scheduled);scheduled=0
    io?.disconnect();visible.clear()
    for(const card of jobs.keys())retire(card)
@@ -414,7 +491,13 @@ function gardenCharacters(el,wide,size,signal){
    title.textContent=c?.name||card.querySelector('.ch_name')?.textContent?.trim()||''
    const hours=(Date.now()-Number(c?.date_last_chat))/3600000
    meta.textContent=c?.date_last_chat&&hours>=0?(hours<1?'最近一小时内':hours<24?Math.floor(hours)+' 小时前':Math.floor(hours/24)+' 天前')+'阅读':''
-   paint(card);queue()
+   if(!motion.matches&&prefs.quality!=='light'){
+     for(const node of [title,meta]){
+       node.getAnimations?.().forEach(a=>a.cancel())
+       node.animate?.([{opacity:.2,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:330,easing:'ease-out'})
+     }
+   }
+   effects();paint(card);queue()
  }
  function sync(){
    const next=!list.hidden&&getComputedStyle(list).display!=='none'
@@ -440,19 +523,22 @@ function gardenCharacters(el,wide,size,signal){
  const mo=new MutationObserver(sync)
  mo.observe(list,{attributes:true,attributeFilter:['style','class','hidden']})
  mo.observe(cards,{childList:true})
- document.addEventListener('visibilitychange',queue,{signal})
+ document.addEventListener('visibilitychange',()=>{effects();queue()},{signal})
+ motion.addEventListener?.('change',effects,{signal})
+ b.addEventListener(settingsEvent,e=>{if(e.detail==='quality')effects()},{signal})
+ cards.addEventListener('pointerleave',()=>clearTimeout(timer),{signal})
  for(const event of ['pointerover','focusin','pointerdown'])cards.addEventListener(event,e=>{
    clearTimeout(timer)
    const card=e.target.closest('.character_select,.group_select')
-   if(event==='pointerover'&&e.pointerType==='mouse')timer=setTimeout(()=>display(card),70)
+   if(event==='pointerover'&&e.pointerType==='mouse')timer=setTimeout(()=>display(card),110)
    else display(card)
  },{signal})
  document.addEventListener('pointermove',e=>{
    if(!shown||motion.matches||frame||prefs.quality==='light')return
    frame=requestAnimationFrame(()=>{
      frame=0
-     const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5
-     image.style.transform='perspective(900px) translate3d('+x*20+'px,'+y*15+'px,0) rotateY('+x*8+'deg) rotateX('+(-y*5)+'deg)'
+     const x=e.clientX/innerWidth*2-1,y=e.clientY/innerHeight*2-1
+     tiltPortrait(plane,dust,x,y)
    })
  },{signal,passive:true})
  sync()
@@ -597,7 +683,7 @@ function gardenSections(i,el,wide,size,signal){
  }
  function prune(root,targets){
    for(const x of root.children){
-     if(x===nav||(i===8&&x.matches('#rm_characters_block,#rm_group_chats_block,#rm_character_import'))||x.matches('script,style,template')||targets.has(x))continue
+     if(x===nav||x.classList.contains('gd-user-tools')||(i===8&&x.matches('#rm_characters_block,#rm_group_chats_block,#rm_character_import'))||x.matches('script,style,template')||targets.has(x))continue
      if(Array.from(targets).some(t=>x.contains(t)))prune(x,targets)
      else{x.classList.add('gd-omit');hidden.add(x)}
    }
@@ -711,13 +797,54 @@ function gardenSections(i,el,wide,size,signal){
  }
 }
 
+// Layout is a device preference, independent of the active colour profile.
+const layoutKey='garden-ui:settings-layout'
+let classic=false
+try{classic=localStorage.getItem(layoutKey)==='classic'}catch{}
+function userToolbar(el,signal){
+ const bar=document.createElement('div')
+ bar.className='gd-user-tools'
+ const menu=el.querySelector('#themes')
+ if(menu){
+   const theme=document.createElement('button'),value=document.createElement('span')
+   theme.type='button';theme.className='gd-section-link'
+   theme.setAttribute('aria-haspopup','listbox')
+   theme.append('UI 主题',value)
+   const sync=()=>{value.textContent=menu.selectedOptions[0]?.label||menu.value||'选择主题'}
+   sync()
+   theme.onclick=()=>gardenPicker(menu,theme)
+   menu.addEventListener('change',sync,{signal})
+   const mo=new MutationObserver(sync)
+   mo.observe(menu,{childList:true})
+   signal.addEventListener('abort',()=>mo.disconnect(),{once:true})
+   bar.append(theme)
+ }
+ const swap=document.createElement('button'),hint=document.createElement('span')
+ swap.type='button';swap.className='gd-section-link'
+ swap.append(classic?'旧版布局':'新版布局',hint)
+ hint.textContent=classic?'切换到新版':'切换到旧版'
+ swap.onclick=()=>{
+   if(current?.el!==el)return
+   classic=!classic
+   try{localStorage.setItem(layoutKey,classic?'classic':'chapters')}catch{}
+   // Rebind the layout in place. Do not click the native drawer or change themes.
+   const view=current
+   view.dispose()
+   view.dispose=gardenEditor(4,el,view.icon)
+   el.scrollTop=0
+   el.querySelector('.gd-user-tools button:last-child')?.focus({preventScroll:true})
+ }
+ bar.append(swap);el.prepend(bar)
+ return ()=>bar.remove()
+}
+
 function gardenEditor(i,el,icon){
  const ac=new AbortController(),signal=ac.signal
  const pin=!el.classList.contains('pinnedOpen'),pinIcon=!icon.classList.contains('drawerPinnedOpen')
  if(pin)el.classList.add('pinnedOpen')
  if(pinIcon)icon.classList.add('drawerPinnedOpen')
  const wide=document.createElement('button')
- wide.className='gd-expand';wide.type='button';if(i===0||i===3)panel.querySelector('.gd-cap').append(wide)
+ wide.className='gd-expand';wide.type='button';if(classic?i!==1&&i!==2:i===0||i===3)panel.querySelector('.gd-cap').append(wide)
  function size(on){
    dismissPicker?.();b.classList.toggle('gd-center',on)
    wide.setAttribute('aria-pressed',String(on));wide.innerHTML=svg(on?'M4 4H20V20H4ZM14 4V20M7 12H11M9 10L11 12L9 14':'M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14')
@@ -731,7 +858,35 @@ function gardenEditor(i,el,icon){
  size(false);wide.onclick=()=>size(!b.classList.contains('gd-center'))
  const cleanup=[]
  if(i===8)cleanup.push(gardenCharacters(el,wide,size,signal))
- if(i!==3)cleanup.push(gardenSections(i,el,wide,size,signal))
+ el.classList.toggle('gd-classic',classic)
+ cleanup.push(()=>{wide.remove();el.classList.remove('gd-classic')})
+ if(i!==3&&!classic)cleanup.push(gardenSections(i,el,wide,size,signal))
+ if(i===4)cleanup.push(userToolbar(el,signal))
+ if(i===0&&classic){
+   const stream=el.querySelector('#stream_toggle')?.closest('.range-block')
+   const common=el.querySelector('#common-gen-settings-block')
+   for(const anchor of [stream,common]){
+     if(!anchor)continue
+     const btn=document.createElement('button')
+     btn.type='button';btn.className='gd-more'+(anchor===common?' gd-other':'')
+     btn.textContent='高级生成参数';btn.setAttribute('aria-expanded','false')
+     btn.onclick=()=>{
+       const open=el.classList.toggle('gd-tuning')
+       el.querySelectorAll('.gd-more').forEach(x=>x.setAttribute('aria-expanded',String(open)))
+       if(open&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+         for(const node of [stream?.nextElementSibling?.nextElementSibling,el.querySelector('#openai_settings>div')])
+           node?.animate([{opacity:.3,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{duration:155})
+     }
+     anchor.after(btn);cleanup.push(()=>btn.remove())
+   }
+   const ranges=el.querySelector('#range_block_openai')
+   function sync(){
+     el.classList.toggle('gd-chat-api',!!stream&&!!ranges&&getComputedStyle(ranges).display!=='none')
+   }
+   sync()
+   if(ranges){const mo=new MutationObserver(sync);mo.observe(ranges,{attributes:true,attributeFilter:['style','class']});cleanup.push(()=>mo.disconnect())}
+ }
+
  if(i===3){
    const list=el.querySelector('#world_popup_entries_list')
    if(list){
@@ -980,7 +1135,7 @@ function gardenDigest(data){
  return {bars,start:rows[0]?.create_date||lines[0]?.send_date,last:lines.at(-1)?.send_date,
    text:reply?.mes.slice(0,800),you:user?.mes.slice(0,180),name:user?.name?.slice?.(0,32)}
 }
-function gardenPainter(){
+function gardenPainter(scope=self){
  let pen,timer,points=[],rate=24
  function frame(){
    const {width:w,height:h}=pen.canvas
@@ -996,17 +1151,17 @@ function gardenPainter(){
    }
    timer=setTimeout(frame,1000/rate)
  }
- self.onmessage=async({data:d})=>{
-   if(d.kind==='ping'){self.postMessage({pong:true});return}
+ scope.onmessage=async({data:d})=>{
+   if(d.kind==='ping'){scope.postMessage({pong:true});return}
    if(d.kind==='photo'){
      try{
        const bitmap=await createImageBitmap(d.blob,{resizeWidth:d.width,resizeQuality:'medium'})
-       self.postMessage({photo:d.id,bitmap},[bitmap])
-     }catch{self.postMessage({photo:d.id})}
+       scope.postMessage({photo:d.id,bitmap},[bitmap])
+     }catch{scope.postMessage({photo:d.id})}
      return
    }
    if(d.kind==='summary'){
-     try{self.postMessage({id:d.id,result:gardenDigest(d.body)})}catch{self.postMessage({id:d.id,result:null})}
+     try{scope.postMessage({id:d.id,result:gardenDigest(d.body)})}catch{scope.postMessage({id:d.id,result:null})}
      return
    }
    if(d.kind==='init'){
@@ -1046,7 +1201,7 @@ function gardenLibrary(){
  home.innerHTML=`
  <section class="gd-shelf"><header><small>RÉCENTS</small><h2>最近阅读 <span class="gd-total"></span><button data-act="batch">多选</button></h2></header>
  <div class="gd-list"></div><footer><button data-act="original">全部记录与管理　↗</button><button data-act="all" hidden>全选</button><button data-act="review" hidden>查看所选</button></footer></section>
- <section class="gd-feature"><div class="gd-portrait"><div class="gd-halo"></div><div class="gd-plane"><div class="gd-art"></div></div><div class="gd-dust"></div></div>
+ <section class="gd-feature">${portraitLayers()}
  <h1></h1><small class="gd-sub"></small><div class="gd-go"><button data-act="resume">继续阅读</button><button data-act="cards">角色库</button><button data-act="temp">临时聊天</button></div></section>
  <section class="gd-shelf gd-archive"><header><small>ARCHIVES</small><h2>存档 <button data-act="switch" hidden>切换存档</button></h2></header>
  <div class="gd-saves" hidden></div>
@@ -1413,8 +1568,7 @@ function gardenLibrary(){
    x=Math.max(-1,Math.min(1,a));y=Math.max(-1,Math.min(1,b))
    if(!frame)frame=requestAnimationFrame(()=>{
      frame=0
-     plane.style.transform='translate3d('+x*16+'px,'+y*11+'px,0) rotateY('+x*10+'deg) rotateX('+(-y*7)+'deg)'
-     dust.style.transform='translate('+x*26+'px,'+y*18+'px)'
+     tiltPortrait(plane,dust,x,y)
    })
  }
  home.onpointermove=e=>{
@@ -1613,6 +1767,8 @@ function gardenThemes(){
    b.classList.toggle('gd-night',next==='night')
    palette()
    if(!active){mode(true);clock()}
+   const currentTheme=current?.el.querySelector('.gd-user-tools span')
+   if(currentTheme)currentTheme.textContent=menu.selectedOptions[0]?.label||name
    if(changed)b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'quality'}))
    if(page===9&&!panel.inert&&!current)preferences()
  }

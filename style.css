@@ -1253,12 +1253,28 @@ body.gd-on.gd-gallery-open #gd-gallery{
  z-index:3002;flex-direction:column;align-items:center;justify-content:center;
  color:var(--gd-cn);text-align:center;pointer-events:none;transform:translateX(-6%)
 }
-#gd-gallery div{
- width:94%;height:min(64dvh,calc(var(--portrait) * 1.42));max-height:71%;
- mask-image:radial-gradient(ellipse 54% 53%,#000 53%,#000c 71%,transparent 97%)
+#gd-gallery .gd-portrait{position:relative;flex:none;width:min(86%,39dvh);height:min(58dvh,calc(var(--portrait) * 1.3));max-height:67%;perspective:900px;user-select:none}
+#gd-gallery .gd-art{opacity:.81}
+#gd-gallery .gd-art :is(img,canvas){display:block;animation:gdPortraitIn .4s cubic-bezier(.22,.61,.36,1) both}
+#gd-gallery .gd-art .gd-outgoing{animation:gdPortraitOut .4s ease both}
+#gd-gallery.gd-still :is(.gd-art,img,canvas){animation:none!important}
+#gd-gallery.gd-still :is(.gd-plane,.gd-dust){transition:none}
+.gd-night #gd-gallery .gd-halo{background:radial-gradient(ellipse,#bda37628,transparent 70%)}
+@keyframes gdPortraitIn{from{opacity:0;transform:translateY(5px) scale(.988)}to{opacity:1;transform:none}}
+@keyframes gdPortraitOut{from{opacity:var(--gd-leaving,1)}to{opacity:0}}
+body.gd-on #top-settings-holder #user-settings-block .gd-user-tools{
+ display:block;width:100%;margin:0 0 14px;border-top:1px solid var(--line)
 }
-#gd-gallery figure{width:100%;height:100%;margin:0;transition:transform .32s ease-out}
-#gd-gallery :is(img,canvas){width:100%;height:100%;display:block;object-fit:cover;object-position:50% 24%;opacity:.94;filter:none!important}
+body.gd-on #top-settings-holder #user-settings-block.gd-catalog:not(.gd-at-index) .gd-user-tools{display:none}
+body.gd-on #top-settings-holder #user-settings-block .gd-user-tools button.gd-section-link{
+ width:100%!important;display:flex!important;align-items:center;justify-content:space-between;gap:12px;
+ min-height:49px;padding:10px 0!important;margin:0!important;font:16px/1.5 var(--book)!important;
+ background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;
+ color:var(--gd-type)!important;cursor:pointer;box-shadow:none!important
+}
+body.gd-on #top-settings-holder #user-settings-block .gd-user-tools span{max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--wine)}
+body.gd-on #top-settings-holder #user-settings-block.gd-at-index>.gd-chapters{border-top:0}
+
 #gd-gallery strong{font:500 clamp(18px,1.55vw,27px)/1.45 var(--book);letter-spacing:.06em;margin-top:12px;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gd-gallery small{font:13px/1.6 var(--book);margin-top:4px;color:var(--gd-type)}
 body.gd-gallery-open .avatar .gd-cover-hq{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;pointer-events:none}
@@ -1411,3 +1427,13 @@ body.gd-on #top-settings-holder #Backgrounds.gd-catalog.gd-at-index .gd-chapters
 
 body.gd-on #top-settings-holder #PersonaManagement.gd-catalog.gd-at-index #user_avatar_block .avatar_upload{display:none!important}
 body.gd-on #top-settings-holder #left-nav-panel.gd-catalog.gd-at-index #respective-presets-block select:not(.select2-hidden-accessible){width:100%;max-width:100%}
+
+body.gd-on #left-nav-panel.gd-sheet.gd-classic .gd-more{padding:13px 0;color:var(--wine);border-top:1px solid var(--line);margin:9px 0 14px}
+body.gd-on #left-nav-panel.gd-sheet.gd-classic .gd-more:before{content:'';height:1px;width:24px;background:currentColor}
+body.gd-on #left-nav-panel.gd-sheet.gd-classic .gd-more:after{content:'展开';margin-left:auto;font-size:13px}
+body.gd-on #left-nav-panel.gd-sheet.gd-classic .gd-more[aria-expanded=true]:after{content:'收起'}
+body.gd-on #left-nav-panel.gd-sheet.gd-classic.gd-chat-api .gd-other,
+body.gd-on #left-nav-panel.gd-sheet.gd-classic:not(.gd-tuning) #range_block_openai>.gd-more~*,
+body.gd-on #left-nav-panel.gd-sheet.gd-classic:not(.gd-tuning) #openai_settings>div:not(:has(#completion_prompt_manager)),
+body.gd-on #left-nav-panel.gd-sheet.gd-classic:not(.gd-tuning) #advanced-ai-config-block>div:not(#openai_settings),
+body.gd-on #left-nav-panel.gd-sheet.gd-classic:not(.gd-tuning) #respective-ranges-and-temps>div:not(#range_block_openai){display:none!important}
