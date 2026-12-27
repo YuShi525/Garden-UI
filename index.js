@@ -1038,8 +1038,55 @@ function gardenThemes(){
    observer.observe(menu,{childList:true})
  }
 }
+// Keep native drawer callbacks and stop/reverse behavior. Never change global fx speed.
+function gardenDrawers(){
+ window.jQuery?.Animation?.prefilter?.(function(el,props,opts){
+   if(props.height!=='toggle'||!active||!el.matches?.('#rm_extensions_block.gd-sheet .inline-drawer-content'))return
+   this.duration=opts.duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:165
+ },true)
+}
+// Dummy personas are copies of the stock image with arbitrary names. Compare
+// only local, already loaded thumbnails in the persona picker, never chat images.
+function gardenAvatars(){
+ const list=$('#user_avatar_block')
+ if(!list)return
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=16
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ if(!ctx)return
+ function sample(img){
+   ctx.clearRect(0,0,16,16)
+   ctx.drawImage(img,0,0,16,16)
+   return ctx.getImageData(0,0,16,16).data
+ }
+ let reference,loading=false
+ function check(img){
+   if(!(img instanceof HTMLImageElement))return
+   img.classList.remove('gd-stock')
+   if(!active||!img.complete||!img.naturalWidth||!img.src.startsWith(location.origin+'/thumbnail?type=persona&'))return
+   if(!reference){
+     if(!loading){
+       loading=true
+       const stock=new Image()
+       stock.onload=()=>{reference=sample(stock);scan()}
+       stock.src='img/user-default.png'
+     }
+     return
+   }
+   const data=sample(img)
+   let diff=0
+   for(let i=0;i<data.length;i++)diff+=Math.abs(data[i]-reference[i])
+   if(diff/data.length<6)img.classList.add('gd-stock')
+ }
+ function scan(){if(active)list.querySelectorAll('.avatar img').forEach(check)}
+ list.addEventListener('load',e=>check(e.target),true)
+ b.addEventListener(settingsEvent,e=>{if(e.detail==='active')scan()})
+ scan()
+}
 if(!demo){
+ gardenDrawers()
  gardenThemes()
+ gardenAvatars()
  if(active)gardenEntrance()
  const yieldUI=()=>window.scheduler?.yield?.()||new Promise(resolve=>setTimeout(resolve,0))
  ;(async()=>{await yieldUI();gardenLibrary();await yieldUI();gardenPerformance()})()
