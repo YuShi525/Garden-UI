@@ -144,7 +144,7 @@ function preferences(){
 const icons=['M3 6h5m4 0h9M3 12h12m4 0h2M3 18h3m4 0h11M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0','M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3','M2 8V5h11v3M7.5 5v14m-3 0h6M15 11h7m-7 4h7m-7 4h7','M2 4q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 5v15','M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 20q0-7 8-7t8 7z','M2 4h20v16H2zM2 17l7-7 6 6 3-3 4 4M18 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0','M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10','M9 5H2v16h20V5h-7M10 2h4v5h-4zM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 18q4-6 8 0','M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20q0-6 7-6t7 6zM16 5a3 3 0 1 1 0 6m1 3q6 0 6 6h-5']
 const names='参数 接口 格式 世界书 用户 背景 扩展 人设 角色'.split(' '),refs=['#leftNavDrawerIcon','#API-status-top','.drawer-icon.fa-font','#WIDrawerIcon','.drawer-icon.fa-user-cog','.drawer-icon.fa-panorama','.drawer-icon.fa-cubes','.drawer-icon.fa-face-smile','#rightNavDrawerIcon']
 const svg=p=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="'+p+'"/></svg>'
-b.insertAdjacentHTML('beforeend',`<div id="gd-paper"></div><header id="gd-bar"><button id="gd-home" title="切换原生界面 · Alt+G">⚘　THE GARDEN OF ALL THINGS</button><span></span><small></small><button id="gd-toggle" aria-label="设置" aria-expanded="false">☰</button></header><aside id="gd-panel" inert aria-label="花园设置"></aside><button id="gd-return">⚘ 返回花园</button>`)
+b.insertAdjacentHTML('beforeend',`<div id="gd-paper"></div><header id="gd-bar"><button id="gd-home" title="切换原生界面 · Alt+G">THE GARDEN OF ALL THINGS</button><span></span><small></small><button id="gd-toggle" aria-label="设置" aria-expanded="false">☰</button></header><aside id="gd-panel" inert aria-label="花园设置"></aside><button id="gd-return">⚘ 返回花园</button>`)
 const panel=$('#gd-panel'),toggle=$('#gd-toggle'),input=$('#send_textarea')
 let page=-1,active=true
 if(!demo)$('#sheld')?.insertAdjacentHTML('afterbegin','<div id="gd-title" hidden></div>')
@@ -158,17 +158,32 @@ function clock(){
 }
 clock();setInterval(clock,2500)
 function close(){detach();panel.inert=true;toggle.textContent='☰';toggle.setAttribute('aria-expanded','false')}
-function mode(v){if(v&&!gardenVariant)return
- active=v;close();b.classList.toggle('gd-on',v);typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
-const end=$('#mes_stop'),right=$('#rightSendForm'),sendBtn=$('#send_but')
-if(end&&right&&sendBtn){
- function sync(){
- const idle=getComputedStyle(end).display==='none'
- right.classList.toggle('gd-idle',idle)
- right.classList.toggle('gd-busy',!idle&&getComputedStyle(sendBtn).display==='none')
+let viewportRestore
+function fitGarden(on){
+ if(!on){
+   viewportRestore?.();viewportRestore=null
+   return
  }
- const observer=new MutationObserver(sync)
- for(const el of [end,sendBtn])observer.observe(el,{attributes:true,attributeFilter:['class','style']})
+ if(viewportRestore||demo||!matchMedia('(any-pointer:coarse), (max-width:900px)').matches)return
+ const meta=$('meta[name="viewport"]')||document.createElement('meta')
+ const created=!meta.isConnected,prior=meta.content
+ const rules=(prior||'width=device-width, initial-scale=1').split(',').filter(v=>!/^\s*minimum-scale\s*=/i.test(v))
+ const old=Number(prior.match(/minimum-scale\s*=\s*([\d.]+)/i)?.[1])||1
+ const next=[...rules,'minimum-scale='+Math.max(1,old)].join(',')
+ meta.name='viewport';meta.content=next
+ if(created)document.head.append(meta)
+ viewportRestore=()=>{
+   if(meta.content!==next)return
+   if(created)meta.remove();else meta.content=prior
+ }
+}
+function mode(v){if(v&&!gardenVariant)return
+ active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
+const end=$('#mes_stop'),right=$('#rightSendForm')
+if(end&&right){
+ const sync=()=>right.classList.toggle('gd-busy',getComputedStyle(end).display!=='none')
+ new MutationObserver(sync).observe(end,{attributes:true,attributeFilter:['class','style','hidden']})
+ b.addEventListener(settingsEvent,sync)
  sync()
 }
 $('#gd-home').onclick=()=>demo?show(-1):mode(false)
@@ -293,7 +308,7 @@ function gardenEntrance(){
  const veil=document.createElement('div')
  veil.className='gd-bloom'
  veil.setAttribute('aria-hidden','true')
- veil.innerHTML='<div class="gd-rays"></div><div class="gd-seal"><em>G</em></div><div class="gd-bookname">花 园<small>THE GARDEN OF ALL THINGS</small></div>'
+ veil.innerHTML=`<div class="gd-rays"></div><div class="gd-seal"><svg width="76" height="76" viewBox="-40 -40 80 80" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">${Array.from({length:8},(_,i)=>'<g transform="rotate('+i*45+')"><path d="M0 -6 C-23 -23 -5 -35 0 -35 C5 -35 23 -23 0 -6Z"/><path d="M0 -6 Q-3 -16 0 -26" stroke="#b68c52" stroke-width=".85"/></g>').join('')}<circle r="5.5" fill="#b68c52" stroke="none"/><circle r="2" fill="currentColor" stroke="none"/></svg></div><div class="gd-bookname">花 园<small>THE GARDEN OF ALL THINGS</small></div>`
  const rays=motion.matches||prefs.quality==='light'?0:matchMedia('(pointer:coarse)').matches?18:40
  for(let i=0;i<rays;i++){
    const ray=document.createElement('i')
