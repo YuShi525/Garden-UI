@@ -1,7 +1,8 @@
 (()=>{
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
-const defaults={quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+let gardenVariant='day'
+const defaults={nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const prefs={...defaults},settingsEvent='gd-pref-change'
 try{
  const saved=JSON.parse(localStorage.getItem('garden-ui:preferences'))
@@ -10,8 +11,9 @@ try{
    if(typeof defaults[k]==='boolean'?typeof v==='boolean':k==='quality'?['fine','balanced','light'].includes(v):/^#[0-9a-f]{6}$/i.test(v))prefs[k]=v
  }
 }catch{}
+function colorKey(k){return gardenVariant==='night'?'night'+k:k}
 function palette(){
- b.style.setProperty('--gd-cn',prefs.cn);b.style.setProperty('--gd-en',prefs.en)
+ b.style.setProperty('--gd-cn',prefs[colorKey('cn')]);b.style.setProperty('--gd-en',prefs[colorKey('en')])
  b.dataset.gdQuality=prefs.quality
 }
 palette()
@@ -26,6 +28,8 @@ function preferences(){
  panel.querySelector('button').onclick=()=>native(4)
  const host=panel.firstChild
  function option(k,name,type='checkbox',note=''){
+   const lang=k
+   if(type==='color')k=colorKey(k)
    const label=document.createElement('label'),input=document.createElement(type==='select'?'select':'input')
    label.className='gd-row gd-pref';input.dataset.pref=k;input.setAttribute('aria-label',name)
    if(type==='select'){
@@ -33,7 +37,7 @@ function preferences(){
    }else input.type=type
    if(type==='checkbox')input.checked=prefs[k];else input.value=prefs[k]
    input.onchange=()=>commitPref(k,type==='checkbox'?input.checked:input.value)
-   if(type==='color')input.oninput=()=>{b.style.setProperty('--gd-'+k,input.value)}
+   if(type==='color')input.oninput=()=>{b.style.setProperty('--gd-'+lang,input.value)}
    label.append(name,input);host.append(label)
    if(note){const hint=document.createElement('p');hint.textContent=note;hint.className='gd-note';host.append(hint)}
    return input
@@ -68,7 +72,8 @@ function clock(){
 }
 clock();setInterval(clock,2500)
 function close(){detach();panel.inert=true;toggle.textContent='☰';toggle.setAttribute('aria-expanded','false')}
-function mode(v){active=v;close();b.classList.toggle('gd-on',v);b.classList.toggle('gd-native',!v);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
+function mode(v){if(v&&!gardenVariant)return
+ active=v;close();b.classList.toggle('gd-on',v);b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
 const end=$('#mes_stop'),right=$('#rightSendForm'),sendBtn=$('#send_but')
 if(end&&right&&sendBtn){
  function sync(){
@@ -137,7 +142,8 @@ function native(i){
 document.addEventListener('click',e=>{
  if(current?.el.id==="Backgrounds"&&e.target.closest(".bg_example")&&!e.target.closest(".bg_button,.menu_button")){wallpaper(true);const btn=panel.querySelector(".gd-band button");if(btn)btn.textContent="恢复花园底图"}
 })
-mode(true)
+if(demo||!window.SillyTavern?.getContext?.()?.powerUserSettings||!$('#themes'))mode(true)
+else active=false
 const samples=[['均衡','创意','精确'],[],['默认','小说','对话'],['当前世界书','无'],['跟随系统','简体中文'],['花园','素纸'],['已启用','已停用'],['洛宁','访客'],['旁白','索朗日']]
 const api=[['连接配置','',['默认配置','写作配置']],['API 类型','#main_api',['聊天补全','文本补全']],['来源','#chat_completion_source',['OpenAI','自定义']],['API 密钥','',['••••••••']],['模型','#model_openai_select',['gpt-4o','gpt-4o-mini']]]
 let status='演示模式'
@@ -178,7 +184,7 @@ function show(i){
 }
 toggle.onclick=()=>panel.inert?show(-1):close()
 document.addEventListener('keydown',e=>{
- if(e.altKey&&e.code==='KeyG'&&!demo)mode(!active)
+ if(gardenVariant&&e.altKey&&e.code==='KeyG'&&!demo)mode(!active)
  if(e.key==='Escape'&&!panel.inert&&!$('dialog[open],.select2-container--open')&&!e.defaultPrevented){if(page>=0)show(-1);else close()}
 })
 document.addEventListener('pointerdown',e=>{if(!panel.inert&&!panel.contains(e.target)&&!toggle.contains(e.target)&&!current?.el.contains(e.target)&&!e.target.closest('dialog,.popup,.select2-container,.ui-widget,#toast-container,#world_popup,#character_popup,.popper,.tippy-box,#movingDivs,.menu_button'))close()})
@@ -219,7 +225,7 @@ function gardenEntrance(){
    splash.append(veil)
    const watcher=new MutationObserver(()=>{if(!splash.isConnected){
      watcher.disconnect()
-     if(!motion.matches&&active){
+     if(!motion.matches&&active&&gardenVariant){
        b.append(veil)
        veil.classList.add('gd-leave')
        setTimeout(()=>veil.remove(),520)
@@ -765,7 +771,7 @@ function gardenPerformance(){
    const rect=el.getBoundingClientRect()
    anchor={el,part:(top-rect.top)/Math.max(1,rect.height),end:chat.scrollHeight-chat.clientHeight-chat.scrollTop<32}
  }
- chat.addEventListener('scroll',()=>{if(!prefs.rotate)return;clearTimeout(scroll);scroll=setTimeout(remember,220)},{passive:true})
+ chat.addEventListener('scroll',()=>{if(!active||!prefs.rotate)return;clearTimeout(scroll);scroll=setTimeout(remember,220)},{passive:true})
  function interrupt(){clearTimeout(resize)}
  chat.addEventListener('pointerdown',interrupt,{passive:true})
  chat.addEventListener('wheel',interrupt,{passive:true})
@@ -845,7 +851,7 @@ function gardenPerformance(){
      return copy
    }
  }
- function refresh(){render();track();scripts()}
+ function refresh(){if(!active){anchor=null;interrupt();clearTimeout(scroll);clearTimeout(settle)}render();track();scripts()}
  b.addEventListener(settingsEvent,refresh)
  const c=ctx(),events=c.eventTypes||{}
  function listen(name,fn){if(events[name])c.eventSource?.on?.(events[name],fn)}
@@ -860,8 +866,83 @@ function gardenPerformance(){
  render(true);idle(()=>{track();scripts();remember()})
 }
 
+// Use the native importer so the current tab and the server both know the presets.
+function gardenThemes(){
+ const c=window.SillyTavern?.getContext?.(),pu=c?.powerUserSettings,menu=$('#themes')
+ if(!pu||!menu)return
+ const names={day:'花园·昼',night:'花园·夜'}
+ const isOurs=v=>Object.keys(names).find(k=>names[k]===v)
+ let selected=pu.theme||menu.value||names[pu.custom_css?.match(/\/\* garden-ui:(day|night) \*\//)?.[1]],installing='',started=false
+ function apply(name){
+   selected=name
+   const next=isOurs(name)
+   if(!next){
+     gardenVariant=null
+     if(active||b.classList.contains('gd-native'))mode(false)
+     b.classList.remove('gd-native','gd-night')
+     b.querySelectorAll('.gd-bloom').forEach(el=>el.remove())
+     return
+   }
+   gardenVariant=next
+   b.classList.toggle('gd-night',next==='night')
+   palette()
+   if(!active){mode(true);clock()}
+   if(page===4&&!panel.inert&&!current)preferences()
+ }
+ function change(){
+   if(menu.value===installing)return
+   apply(menu.value)
+ }
+ menu.addEventListener('change',change)
+ window.jQuery?.(menu).on('change.gardenThemes',e=>{if(!e.originalEvent)change()})
+ function sync(){
+   if(!installing&&pu.theme&&pu.theme!==selected)apply(pu.theme)
+ }
+ apply(selected)
+ const has=name=>Array.from(menu.options).some(o=>o.value===name)
+ async function add(key){
+   const name=names[key],input=$('#ui_preset_import_file')
+   if(has(name))return
+   const theme={name,custom_css:'/* garden-ui:'+key+' */'}
+   const json=JSON.stringify(theme)
+   if(input&&typeof DataTransfer==='function'){
+     const dt=new DataTransfer()
+     dt.items.add(new File([json],name+'.json',{type:'application/json'}))
+     installing=name
+     try{
+       input.files=dt.files
+       input.dispatchEvent(new Event('change',{bubbles:true}))
+       for(let i=0;i<100&&!has(name)&&input.files.length;i++)await new Promise(r=>setTimeout(r,100))
+       if(!has(name))throw Error('导入未完成，请刷新后重试')
+     }finally{
+       if(pu.theme===name){pu.theme=selected||'';c.saveSettingsDebounced?.()}
+       if(menu.value===name&&has(selected))menu.value=selected
+       installing=''
+     }
+   }
+   // Native import snapshots all current UI options. Persist only our marker.
+   const response=await fetch('/api/themes/save',{method:'POST',headers:c.getRequestHeaders(),body:json})
+   if(!response.ok)throw Error('主题无法保存')
+   if(!has(name))window.toastr?.info('请刷新酒馆载入 '+name)
+ }
+ async function ensure(){
+   if(started||!menu.options.length)return
+   started=true;sync()
+   for(const key of Object.keys(names)){
+     try{await add(key)}catch(err){console.warn('[花园UI]',err);window.toastr?.warning(names[key]+' 导入失败，请刷新重试');break}
+   }
+ }
+ if(c.eventTypes?.SETTINGS_UPDATED)c.eventSource?.on(c.eventTypes.SETTINGS_UPDATED,sync)
+ if(c.eventTypes?.APP_READY)c.eventSource?.on(c.eventTypes.APP_READY,()=>{void ensure()})
+ if(menu.options.length)setTimeout(ensure,450)
+ else{
+   const observer=new MutationObserver(()=>{if(menu.options.length){observer.disconnect();setTimeout(ensure,450)}})
+   observer.observe(menu,{childList:true})
+ }
+}
 if(!demo){
- gardenEntrance()
+ gardenThemes()
+ if(active)gardenEntrance()
  const yieldUI=()=>window.scheduler?.yield?.()||new Promise(resolve=>setTimeout(resolve,0))
  ;(async()=>{await yieldUI();gardenLibrary();await yieldUI();gardenPerformance()})()
 }
