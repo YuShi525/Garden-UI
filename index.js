@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const basePrefs={wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const basePrefs={menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
 for(const variant of ['day','night']){
@@ -36,6 +36,7 @@ function palette(){
  for(const k of ['ink','quote'])b.style.setProperty('--gd-'+k+'-text',prefs[k])
  b.classList.toggle('gd-full-cap',prefs.wideHeader)
  b.classList.toggle('gd-wide-pages',prefs.widePages)
+ b.classList.toggle('gd-menu-icons',prefs.menuIcons)
  b.classList.toggle('gd-wall',prefs.wall)
  b.dataset.gdQuality=prefs.quality
  b.classList.toggle('gd-glass',prefs.glass)
@@ -102,6 +103,7 @@ function preferences(){
  host.insertAdjacentHTML('beforeend','<p class="gd-note">正在编辑 · 花园·'+(gardenVariant==='night'?'夜':'昼')+'</p>')
  option('wideHeader','设置页通栏纹理','checkbox','开启后，设置首页的中英文标题共用一张底图，顶部保留窄边。')
  option('widePages','子页通栏纹理','checkbox','同步应用到十个设置子页，独立于设置首页。')
+ option('menuIcons','输入栏菜单图标','checkbox','显示聊天菜单和魔法棒菜单中的图标。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
  const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,spacing:198})
  const automatic=autoValues()
@@ -1041,8 +1043,8 @@ function gardenThemes(){
 // Keep native drawer callbacks and stop/reverse behavior. Never change global fx speed.
 function gardenDrawers(){
  window.jQuery?.Animation?.prefilter?.(function(el,props,opts){
-   if(props.height!=='toggle'||!active||!el.matches?.('#rm_extensions_block.gd-sheet .inline-drawer-content'))return
-   this.duration=opts.duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:165
+   if(props.height!=='toggle'||!active||!el.matches?.('.gd-sheet .inline-drawer-content'))return
+   this.duration=opts.duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:150
  },true)
 }
 // Dummy personas are copies of the stock image with arbitrary names. Compare

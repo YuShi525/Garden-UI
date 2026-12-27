@@ -683,3 +683,195 @@ body.gd-on #user-settings-block.gd-sheet #UI-presets-block #themes~.menu_button{
 body.gd-on #user-settings-block.gd-sheet .flex-container:has(>#UI-language-block){flex-wrap:wrap!important;gap:0}
 body.gd-on #user-settings-block.gd-sheet #version_display{flex:1 1 100%;text-align:right;font-size:12px;overflow-wrap:anywhere;color:var(--gd-secondary)}
 body.gd-on #user-settings-block.gd-sheet #version_display:empty{display:none}
+
+/* Menu labels and collapsible sections. Keep standalone controls operable. */
+body.gd-on:not(.gd-menu-icons) :is(#options .options-content>a,#extensionsMenu>.extension_container>div,#extensionsMenu>div:not(.extension_container)){
+ justify-content:flex-start!important;text-align:left!important;gap:0!important;padding-inline:10px!important
+}
+body.gd-on:not(.gd-menu-icons) :is(#options .options-content>a,#extensionsMenu>.extension_container>div,#extensionsMenu>div:not(.extension_container))>:is(i,svg,.extensionsMenuExtensionButton,.fa-solid,.fa-regular,.fa-brands):first-child:not(:only-child,[role=button],button){display:none!important}
+body.gd-on:not(.gd-menu-icons) :is(#options .options-content>a,#extensionsMenu>.extension_container>div,#extensionsMenu>div:not(.extension_container))>span:last-child{margin-inline:0!important;text-align:left!important}
+body.gd-on #top-settings-holder .gd-sheet .inline-drawer-toggle.inline-drawer-header .inline-drawer-icon:is(.up,.down,.fa-circle-chevron-down,.fa-circle-chevron-up):not(.inline-drawer-toggle,.inline-drawer-maximize){display:none!important}
+body.gd-on #top-settings-holder .gd-sheet .inline-drawer-toggle.inline-drawer-header{
+ cursor:pointer;min-height:44px;box-sizing:border-box;background:transparent!important;filter:none!important;
+ box-shadow:none!important;border:0!important;border-radius:0!important;border-bottom:1px solid var(--line)!important;
+ color:var(--gd-type)!important;text-align:left;transition:color .14s;justify-content:flex-start;gap:8px
+}
+body.gd-on .gd-sheet .inline-drawer-toggle.inline-drawer-header :is(b,strong){font:inherit;color:inherit}
+body.gd-on #top-settings-holder .gd-sheet .inline-drawer-toggle.inline-drawer-header:is(:hover,:has(.inline-drawer-icon.up)){color:var(--wine)!important}
+body.gd-on .gd-sheet .inline-drawer-icon.inline-drawer-toggle:is(.up,.down){
+ font:13px/32px var(--book)!important;color:var(--wine)!important;transform:none!important;min-width:34px;text-align:center
+}
+body.gd-on .gd-sheet .inline-drawer-icon.inline-drawer-toggle.down:before{content:'展开'}
+body.gd-on .gd-sheet .inline-drawer-icon.inline-drawer-toggle.up:before{content:'收起'}
+
+/* Select2 sizes its detached popup from the visible sibling, not the hidden select. */
+body.gd-on #WorldInfo.gd-sheet #world_popup>.flex-container:has(>#world_editor_select){
+ grid-template-columns:repeat(3,minmax(0,1fr))
+}
+body.gd-on #WorldInfo.gd-sheet #world_popup #world_create_button{grid-column:auto}
+body.gd-on #WorldInfo.gd-sheet #world_popup :is(#world_editor_select,#world_editor_select+.select2-container){
+ grid-column:1/-1;grid-row:1;min-width:0;width:100%!important;max-width:100%
+}
+body.gd-on #WorldInfo.gd-sheet #world_popup #world_editor_select.select2-hidden-accessible{width:1px!important;min-width:0!important}
+body.gd-on #WorldInfo.gd-sheet #WIMultiSelector .select2-container{min-width:0;width:100%!important}
+body.gd-on #WorldInfo.gd-sheet #world_editor_select+.select2-container .select2-selection--single{
+ height:42px!important;display:flex;align-items:center;padding-inline:6px;position:relative
+}
+body.gd-on #WorldInfo.gd-sheet #world_editor_select+.select2-container .select2-selection__rendered{
+ width:100%;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+body.gd-on #WorldInfo.gd-sheet #world_editor_select+.select2-container .select2-selection__arrow{top:50%;transform:translateY(-50%)}
+body.gd-on{--gd-choice:#f1d9d3;--gd-choice-ink:#71293c}
+body.gd-on.gd-night{--gd-choice:#344d3d;--gd-choice-ink:#ffe3ae}
+body.gd-on .select2-dropdown{max-width:calc(100vw - 22px);overflow:hidden;box-sizing:border-box}
+body.gd-on .select2-dropdown .select2-results__option{
+ padding:9px 12px 9px 32px;white-space:normal;overflow-wrap:anywhere;font:15px/1.5 var(--book);border-bottom:1px solid var(--line);
+ background:var(--cream)!important;color:var(--gd-type)!important
+}
+body.gd-on .select2-dropdown .select2-results__option--selected{color:var(--wine)!important;background:var(--gd-hover)!important}
+body.gd-on .select2-dropdown .select2-results .select2-results__option:is(.select2-results__option--highlighted,:hover):not(.select2-results__option--disabled,.select2-results__option--group),
+body.gd-on .ui-autocomplete .ui-menu-item .ui-state-active{
+ background:var(--gd-choice)!important;color:var(--gd-choice-ink)!important;opacity:1!important;filter:none!important;box-shadow:inset 2px 0 currentColor!important
+}
+body.gd-on .select2-dropdown .select2-search__field{width:100%!important;min-height:36px;box-sizing:border-box}
+@supports (appearance:base-select){
+ body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple],.select2-hidden-accessible,[size]:not([size="1"])),
+ body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple],.select2-hidden-accessible,[size]:not([size="1"]))::picker(select){
+  appearance:base-select!important
+ }
+ body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select::picker(select){
+  background:var(--cream)!important;color:var(--gd-type);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--gd-elevation);padding:4px;max-height:45dvh;max-width:calc(100vw - 24px);scrollbar-width:thin
+ }
+ body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple],.select2-hidden-accessible,[size]:not([size="1"])) option{
+  padding:9px 10px;min-height:38px;font:15px/1.45 var(--book);white-space:normal;overflow-wrap:anywhere;
+  background:var(--cream)!important;color:var(--gd-type)!important;border-radius:6px
+ }
+ body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple]) option:checked{color:var(--wine)!important}
+ body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple]) option:is(:hover,:focus-visible):not(:disabled){
+  background:var(--gd-choice)!important;color:var(--gd-choice-ink)!important
+ }
+ body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) option:disabled{opacity:.55}
+}
+
+/* Presets and sampling controls */
+body.gd-on #left-nav-panel.gd-sheet #clickSlidersTips{position:static;width:100%;font:13px/1.5 var(--book);color:var(--gd-secondary);padding:0 20px 10px 0;text-align:left}
+body.gd-on #left-nav-panel.gd-sheet .scrollableInner{padding-inline:0;scrollbar-width:thin}
+body.gd-on #left-nav-panel.gd-sheet #respective-presets-block .title_restorable{flex-flow:column;align-items:stretch;padding:8px 0!important;gap:10px}
+body.gd-on #left-nav-panel.gd-sheet #respective-presets-block strong{font:17px/1.4 var(--book);text-align:left}
+body.gd-on #left-nav-panel.gd-sheet #respective-presets-block .flex-container:has(>select){flex-flow:column!important;align-items:stretch;gap:6px;margin:9px 0}
+body.gd-on #left-nav-panel.gd-sheet #respective-presets-block :is(select,.select2-container,.flex-container:has(>.menu_button)){width:100%!important;margin:0;min-width:0;gap:6px}
+body.gd-on #left-nav-panel.gd-sheet #respective-presets-block .menu_button{
+ flex:1 1 0;min-width:0;width:auto;min-height:35px;margin:0;padding:4px;text-align:center;justify-content:center;
+ background:transparent!important;border:1px solid var(--line)!important;font:14px var(--book);filter:none!important
+}
+body.gd-on #left-nav-panel.gd-sheet #respective-presets-block .menu_button:hover{background:var(--gd-choice)!important}
+body.gd-on #left-nav-panel.gd-sheet :is([data-preset-manager-import],#import_oai_preset):before{content:'导入'}
+body.gd-on #left-nav-panel.gd-sheet :is([data-preset-manager-export],#export_oai_preset):before{content:'导出'}
+body.gd-on #left-nav-panel.gd-sheet :is([data-preset-manager-delete],#delete_oai_preset):before{content:'删除'}
+body.gd-on #left-nav-panel.gd-sheet :is([data-preset-manager-update],#update_oai_preset):before{content:'保存'}
+body.gd-on #left-nav-panel.gd-sheet [data-preset-manager-rename]:before{content:'更名'}
+body.gd-on #left-nav-panel.gd-sheet :is([data-preset-manager-new],#new_oai_preset):before{content:'另存'}
+body.gd-on #left-nav-panel.gd-sheet [data-preset-manager-restore]:before{content:'还原'}
+body.gd-on #left-nav-panel.gd-sheet #respective-presets-block :is([data-preset-manager-import],[data-preset-manager-export],[data-preset-manager-delete],[data-preset-manager-update],[data-preset-manager-rename],[data-preset-manager-new],[data-preset-manager-restore],#import_oai_preset,#export_oai_preset,#delete_oai_preset,#update_oai_preset,#new_oai_preset)>i{display:none}
+body.gd-on #left-nav-panel.gd-sheet #pro-settings-block{gap:12px;padding-block:12px;border-block:1px solid var(--line)}
+body.gd-on #left-nav-panel.gd-sheet #pro-settings-block>.range-block-range-and-counter{flex:1 1 42%;min-width:0;gap:7px}
+body.gd-on #left-nav-panel.gd-sheet .range-block:has(>.range-block-range-and-counter){
+ width:100%;margin:0;padding:12px 0;gap:7px;border-bottom:1px solid var(--line);box-sizing:border-box
+}
+body.gd-on #left-nav-panel.gd-sheet .range-block-title{text-align:left;justify-content:flex-start;font:15px/1.5 var(--book);color:var(--gd-type)}
+body.gd-on #left-nav-panel.gd-sheet .range-block>.range-block-range-and-counter{width:100%;gap:12px;align-items:center}
+body.gd-on #left-nav-panel.gd-sheet .range-block-range{min-width:0;flex:1 1 auto}
+body.gd-on #left-nav-panel.gd-sheet .range-block-counter{flex:0 0 76px;min-width:0;margin:0}
+body.gd-on #left-nav-panel.gd-sheet :is(.range-block-counter,.range-block-range-and-counter) input[type=number]{
+ color:var(--wine)!important;background:transparent!important;border:0!important;text-align:right;font:16px var(--book);width:100%;min-height:30px;padding:3px
+}
+body.gd-on #left-nav-panel.gd-sheet #pro-settings-block input[type=number]{text-align:center}
+body.gd-on #left-nav-panel.gd-sheet input[type=range]{width:100%;background-color:var(--line)!important;box-shadow:none!important;filter:none!important}
+body.gd-on #left-nav-panel.gd-sheet .checkbox_label{padding-block:8px;gap:8px;line-height:1.45}
+body.gd-on #left-nav-panel.gd-sheet .checkbox_label small{color:var(--gd-secondary);text-align:left}
+
+/* Keep native thumbnail zoom usable in the narrow drawer. */
+body.gd-on #Backgrounds.gd-sheet :is(#bg_menu_content,#bg_custom_content,.bg_folder_grid.bg_list){
+ --gd-cols:var(--bg-thumb-columns,3);
+ grid-template-columns:repeat(clamp(1,calc(var(--gd-cols) - 1),2),minmax(0,1fr))!important;gap:12px 9px!important;padding:3px;box-sizing:border-box
+}
+body.gd-on #Backgrounds.gd-sheet :is(.bg_example,.bg_folder_tile){
+ aspect-ratio:calc(1.12 + (var(--gd-cols) - 2) * .09);min-width:0;min-height:112px;box-shadow:none!important;outline:1px solid var(--line);outline-offset:0;
+ border:0!important;border-radius:10px!important;background-color:var(--gd-control);filter:none!important
+}
+body.gd-on #Backgrounds.gd-sheet .bg_example:is(.selected-background,.locked-background,:focus-visible){outline:2px solid var(--wine);outline-offset:1px}
+body.gd-on #Backgrounds.gd-sheet .bg_example :is(.bg_example_img,.thumbnail-clipper){position:absolute;inset:0;background-size:cover;background-position:center}
+body.gd-on #Backgrounds.gd-sheet :is(.bg_example .BGSampleTitle,.bg_folder_tile_overlay){
+ background:var(--cream)!important;color:var(--gd-type)!important;text-shadow:none!important;opacity:1!important;
+ font:13px/28px var(--book);padding:0 8px;box-sizing:border-box;text-align:left;height:28px;bottom:0;top:auto
+}
+body.gd-on #Backgrounds.gd-sheet :is(.bg_example,.bg_folder_tile) :is(.jg-menu,.mobile-only-menu-toggle){
+ background:var(--cream)!important;color:var(--wine)!important;border:1px solid var(--line);border-radius:9px;
+ box-shadow:0 2px 6px #25150912;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important
+}
+body.gd-on #Backgrounds.gd-sheet :is(.bg_example,.bg_folder_tile) .jg-menu{top:5px;right:5px;max-width:calc(100% - 10px);box-sizing:border-box;gap:2px;padding:3px;flex-wrap:wrap;justify-content:center}
+body.gd-on #Backgrounds.gd-sheet .mobile-menu-open .jg-menu{opacity:1;visibility:visible;transform:none}
+body.gd-on #Backgrounds.gd-sheet .jg-menu .jg-button{color:var(--wine)!important;font-size:14px;width:30px;height:30px;padding:0;filter:none}
+body.gd-on #Backgrounds.gd-sheet .jg-menu .jg-button:hover{background:var(--gd-choice)!important}
+body.gd-on #Backgrounds.gd-sheet .mobile-only-menu-toggle>i{display:none}
+body.gd-on #Backgrounds.gd-sheet .mobile-only-menu-toggle:before{content:'···';font:bold 17px Georgia;letter-spacing:1px}
+body.gd-on #Backgrounds.gd-sheet #bg-scroll-top{background:var(--cream)!important;color:var(--wine)!important;border:1px solid var(--line)!important}
+
+/* Persona list, selected profile and formatting */
+body.gd-on #PersonaManagement.gd-sheet #user_avatar_block{justify-content:flex-start;gap:0;max-height:32dvh;overflow-y:auto;scrollbar-width:thin;padding:0 2px}
+body.gd-on #PersonaManagement.gd-sheet #user_avatar_block .avatar_upload{
+ width:100%;height:38px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:0;justify-content:flex-start
+}
+body.gd-on #PersonaManagement.gd-sheet .avatar_upload:after{content:'＋　上传头像';font:14px var(--book)}
+body.gd-on #PersonaManagement.gd-sheet #user_avatar_block .avatar-container{
+ align-items:center;gap:12px;box-sizing:border-box;margin:0;border:0;border-bottom:1px solid var(--line);padding:11px 6px;outline:0
+}
+body.gd-on #PersonaManagement.gd-sheet #user_avatar_block .avatar-container.selected{
+ background:transparent;box-shadow:inset 2px 0 var(--wine);padding-left:10px
+}
+body.gd-on #PersonaManagement.gd-sheet .avatar-container.selected .ch_name{color:var(--wine)!important}
+body.gd-on #PersonaManagement.gd-sheet .avatar-container .ch_name{font:16px/1.4 var(--book)}
+body.gd-on #PersonaManagement.gd-sheet .avatar-container .ch_description{
+ color:var(--gd-secondary);font:13px/1.6 var(--book);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%
+}
+body.gd-on #PersonaManagement.gd-sheet .avatar-container .character_select_container{min-width:0}
+body.gd-on #PersonaManagement.gd-sheet .avatar-container .avatar img{border-radius:50%!important;object-fit:cover}
+body.gd-on #PersonaManagement.gd-sheet #persona_controls{grid-template-columns:minmax(0,1fr) minmax(85px,36%);gap:12px;padding-block:10px}
+body.gd-on #PersonaManagement.gd-sheet #persona_controls #your_name{opacity:1;color:var(--wine)!important;white-space:normal}
+body.gd-on #PersonaManagement.gd-sheet .persona_controls_buttons_block{gap:0;border-block:1px solid var(--line);padding:5px 0;margin:0}
+body.gd-on #PersonaManagement.gd-sheet .persona_controls_buttons_block>.menu_button{border:none!important;border-radius:0!important;min-height:38px}
+body.gd-on #PersonaManagement.gd-sheet .persona_controls_buttons_block>.menu_button:nth-child(3n+2){border-inline:1px solid var(--line)!important}
+body.gd-on #PersonaManagement.gd-sheet #persona_connections_buttons>.menu_button{flex:1;min-width:0}
+body.gd-on #PersonaManagement.gd-sheet #persona_connections_buttons .locked{background:var(--gd-choice)!important}
+body.gd-on #PersonaManagement.gd-sheet .persona_management_current_persona h4{font:16px/1.4 var(--book);margin:14px 0 7px}
+body.gd-on :is(#PersonaManagement,#AdvancedFormatting).gd-sheet textarea.text_pole{
+ padding:10px 12px;line-height:1.65;font:15px/1.65 var(--book);background:var(--gd-control)!important;resize:vertical
+}
+body.gd-on #AdvancedFormatting.gd-sheet :is(#af_master_import,#af_master_export)>i{display:none}
+body.gd-on #AdvancedFormatting.gd-sheet .flex-container:has(>#af_master_import){flex:1 1 80%}
+body.gd-on #AdvancedFormatting.gd-sheet :is(#af_master_import,#af_master_export){flex:1 1 42%}
+body.gd-on #AdvancedFormatting.gd-sheet :is(#ContextSettings,#InstructSettingsColumn,#SystemPromptColumn) h4{
+ align-items:center;justify-content:space-between;padding:12px 0;margin:12px 0 8px;
+ color:var(--wine)!important;font:17px/1.45 var(--book);border-bottom:1px solid var(--line)
+}
+body.gd-on #AdvancedFormatting.gd-sheet .flex-container:has(>i[data-preset-manager-update]){
+ gap:0;border-block:1px solid var(--line);padding:3px 0;margin:3px 0 12px
+}
+body.gd-on #AdvancedFormatting.gd-sheet .flex-container:has(>i[data-preset-manager-update])>i.menu_button{
+ border:0!important;background:transparent!important;border-radius:0!important;flex:1 1 auto
+}
+body.gd-on #AdvancedFormatting.gd-sheet .flex-container:has(>i[data-preset-manager-update])>i.menu_button:hover{background:var(--gd-choice)!important}
+body.gd-on #AdvancedFormatting.gd-sheet .checkbox_label{font:14px/1.55 var(--book);color:var(--gd-type)}
+body.gd-on #Backgrounds.gd-sheet .bg_example.selected-background::before,
+body.gd-on #Backgrounds.gd-sheet .bg_example.locked-background::after{
+ color:var(--wine);background:var(--cream);border-radius:50%;padding:5px;filter:none
+}
+body.gd-on #Backgrounds.gd-sheet .bg_example .jg-menu{z-index:6}
+body.gd-on #left-nav-panel.gd-sheet #respective-presets-block label[for=bind_preset_to_connection]>i{display:none}
+body.gd-on #left-nav-panel.gd-sheet label[for=bind_preset_to_connection]:before{content:'绑定'}
+body.gd-on #left-nav-panel.gd-sheet label[for=bind_preset_to_connection]:has(input:checked):before{content:'已绑定';color:var(--wine);text-decoration:underline;text-underline-offset:4px}
+body.gd-on #PersonaManagement.gd-sheet #persona_grid_toggle{width:auto!important;font:13px var(--book)!important;padding:5px 10px}
+body.gd-on #PersonaManagement.gd-sheet #persona_grid_toggle:before{content:'视图'}
+body.gd-on .select2-dropdown .select2-results__option:before{border-color:var(--gd-edge-ui);background:var(--gd-check);color:var(--wine)}
+body.gd-on .select2-dropdown .select2-results__option--selected:before{background:var(--wine);color:var(--gd-check)}
