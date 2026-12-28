@@ -1869,3 +1869,148 @@ body.gd-on dialog.popup #loader #load-spinner{color:var(--wine);text-shadow:none
  body.gd-on #select_chat_popup #select_chat_search{min-width:8em;max-width:100%}
  body.gd-on dialog.popup .secretKeyManagerItemInfo{min-width:0;overflow-wrap:anywhere}
 }
+
+
+/* 0.21 • floating panels and recognised native forms */
+body.gd-on{--folio-art:var(--gd-strip)}
+body.gd-on.gd-night{--folio-art:linear-gradient(#102b1bd9,#102b1bd9),url(rose.webp)}
+body.gd-on #gd-panel .gd-pref select[data-pref=tabIcon]{width:auto;max-width:52%;font:inherit;color:var(--wine)}
+body.gd-on #floatingPrompt{--folio-en:"AUTHOR’S NOTE";--folio-cn:"作者注释"}
+body.gd-on #cfgConfig{--folio-en:"GUIDANCE";--folio-cn:"CFG 缩放"}
+body.gd-on #character_popup{--folio-en:"DEFINITIONS"}
+body.gd-on #select_chat_popup{--folio-en:"CHAT HISTORY"}
+body.gd-on #logprobsViewer{--folio-en:"PROBABILITIES"}
+
+body.gd-on :is(#floatingPrompt,#cfgConfig){
+ min-width:min(340px,90vw)!important;padding:0!important;gap:0;box-sizing:border-box;
+ border:1px solid var(--gd-edge-ui)!important;border-radius:17px!important
+}
+body.gd-on :is(#floatingPrompt,#cfgConfig)>.scrollY{min-height:0;padding:0 0 15px;overflow-y:auto}
+body.gd-on :is(#floatingPrompt,#cfgConfig)>.scrollY .inline-drawer{margin:0 7%;padding:0;border:none}
+body.gd-on :is(#floatingPrompt,#cfgConfig)>.panelControlBar{top:5px;right:4%;gap:3px;align-items:center}
+body.gd-on :is(#floatingPrompt,#cfgConfig) .panelControlBar :is(.inline-drawer-maximize,.floating_panel_close,.drag-grabber){
+ width:32px;height:34px;line-height:34px;text-align:center;color:var(--wine)!important;opacity:1;filter:none!important
+}
+body.gd-on :is(#floatingPrompt,#cfgConfig,#character_popup,#logprobsViewer,#select_chat_popup,dialog.gd-folio.popup) :is(.floating_panel_close,.popup-button-close,#logprobsViewerClose,#character_cross,#select_chat_cross)::before{
+ content:"×"!important;font:normal 24px/1 var(--book)!important;color:var(--wine)!important
+}
+body.gd-on :is(#floatingPrompt,#cfgConfig,#logprobsViewer) .inline-drawer-maximize i::before{content:"□";font:normal 19px/1 var(--book)}
+body.gd-on :is(#floatingPrompt,#cfgConfig,#logprobsViewer) .inline-drawer-maximize i:not(.fa-window-maximize)::before{content:"▣"}
+body.gd-on #logprovsViewerBlockToggle i::before{content:"−";font:normal 21px/1 var(--book)}
+body.gd-on #logprovsViewerBlockToggle i.down::before{content:"+"}
+body.gd-on :is(#floatingPrompt,#cfgConfig,#character_popup,#select_chat_popup,#logprobsViewer,dialog.popup.gd-folio)::before{
+ content:var(--folio-en,attr(data-gd-kicker));display:block;flex:none;box-sizing:border-box;
+ padding:15px 104px 11px 7%;text-align:left;color:var(--gd-en);font:normal 12px/18px var(--book);letter-spacing:.24em;overflow-wrap:anywhere;pointer-events:none
+}
+body.gd-on :is(#floatingPrompt,#cfgConfig)>.scrollY::before,
+body.gd-on :is(#character_popup_text,#selectChatPopupHeaderText),
+body.gd-on #logprobsViewer>.logprobs_panel_header,
+body.gd-on :is(#completion_prompt_manager_popup_edit,#completion_prompt_manager_popup_inspect)>h3,
+body.gd-on dialog.popup.gd-folio>.popup-body::before{
+ background:var(--folio-art) center 42%/cover!important;box-sizing:border-box;flex:none;
+ padding:10px 7%!important;margin:0 0 7px!important;text-align:left!important;
+ color:var(--gd-type)!important;font:normal 22px/1.5 var(--book)!important;letter-spacing:.08em;overflow-wrap:anywhere
+}
+body.gd-on :is(#floatingPrompt,#cfgConfig)>.scrollY::before,
+body.gd-on dialog.popup.gd-folio>.popup-body::before{content:var(--folio-cn,attr(data-gd-caption));display:block;pointer-events:none}
+body.gd-on #character_popup_text h3,body.gd-on #logprobsViewer .logprobs_panel_header b{font:inherit!important}
+body.gd-on #select_chat_popup [name=selectChatPopupHeader]{flex-wrap:wrap;gap:6px;align-items:center}
+body.gd-on #select_chat_popup #selectChatPopupHeaderText{order:-1;flex:1 0 100%;width:100%}
+body.gd-on #select_chat_popup #select_chat_search{flex:1 1 12em;min-width:0}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt)>hr,
+body.gd-on :is(#floatingPrompt,#cfgConfig)>.scrollY hr{display:none}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt,dialog.popup.gd-folio) .inline-drawer-toggle.inline-drawer-header{
+ align-items:center;justify-content:space-between;gap:10px;min-height:52px;margin:0!important;padding:11px 0!important;
+ border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;
+ background:none!important;box-shadow:none!important;font:normal 16px/1.65 var(--book)!important;color:var(--gd-type)!important;text-align:left
+}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt,dialog.popup.gd-folio) .inline-drawer-header :is(b,h4,strong){
+ font:inherit!important;margin:0;color:inherit!important
+}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt,dialog.popup.gd-folio) .inline-drawer-header .inline-drawer-icon:is(.up,.down){
+ display:none!important
+}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt,dialog.popup.gd-folio) .inline-drawer-header:has(.inline-drawer-icon.up)::after{
+ content:"收起";font:normal 13px/1.4 var(--book);color:var(--wine);white-space:nowrap;pointer-events:none
+}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt,dialog.popup.gd-folio) .inline-drawer-header:is(:hover,:has(.inline-drawer-icon.up)){
+ color:var(--wine)!important
+}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt) .inline-drawer-content{padding:3px 0 15px;line-height:1.65;text-align:left}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt,dialog.popup.gd-folio,#completion_prompt_manager_popup) :is(small,small b,.extension_token_counter){
+ color:var(--gd-secondary)!important;font:normal 13px/1.6 var(--book)
+}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt,dialog.popup.gd-folio,#completion_prompt_manager_popup) :is(label.checkbox_label,.completion_prompt_manager_popup_entry_form_control){
+ align-items:center;min-height:39px;gap:9px;padding:7px 0;border-bottom:1px solid var(--line);font:normal 15px/1.55 var(--book);text-align:left
+}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt,dialog.popup.gd-folio,#completion_prompt_manager_popup) label.checkbox_label>input[type=checkbox]:only-of-type{
+ order:5;margin-inline-start:auto;flex:none;accent-color:var(--wine)
+}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt,dialog.popup.gd-folio,#completion_prompt_manager_popup) :is(input.text_pole,textarea.text_pole,select.text_pole,.popup-input.text_pole):not([type=range],[type=color],.qr--text,.monospace){
+ min-width:0;min-height:34px;padding:6px 9px!important;background-color:transparent!important;border:1px solid var(--line)!important;
+ border-radius:7px!important;box-sizing:border-box;box-shadow:none!important
+}
+body.gd-on :is(#floatingPrompt,#cfgConfig) textarea.text_pole{width:100%;margin:6px 0 10px;line-height:1.65}
+body.gd-on #floatingPrompt label.checkbox_label:has(>input[type=radio]):has(>select){
+ display:grid;grid-template-columns:21px minmax(0,1fr) minmax(85px,42%);gap:7px
+}
+body.gd-on #floatingPrompt label.checkbox_label:has(>select)>span:last-of-type{grid-column:2}
+body.gd-on #floatingPrompt label.checkbox_label:has(>select)>:is(input[type=number],select){width:100%!important;margin:0;text-align:right;color:var(--wine)!important}
+body.gd-on #floatingPrompt .inline-drawer-content>.flex-container:has(>input[type=number]){
+ display:grid;grid-template-columns:minmax(0,1fr) 5.5em;align-items:center;padding:9px 0;gap:6px
+}
+body.gd-on #cfgConfig .range-block-range-and-counter{display:grid;grid-template-columns:minmax(0,1fr) 5em;align-items:center;gap:12px;margin:5px 0 12px}
+body.gd-on #cfgConfig .range-block-range-and-counter>*{min-width:0;width:100%}
+body.gd-on #cfgConfig input[type=range]{width:100%;accent-color:var(--wine);height:4px;background:var(--line)!important}
+body.gd-on #cfgConfig .range-block-range-and-counter input[type=number]{width:100%;text-align:center;color:var(--wine)!important}
+
+body.gd-on dialog.popup.gd-folio{
+ padding:0!important;border-radius:17px!important;max-width:94vw;box-sizing:border-box
+}
+body.gd-on dialog.popup.gd-folio>.popup-body{min-height:0;box-sizing:border-box;padding:0;gap:6px;overflow-y:auto}
+body.gd-on dialog.popup.gd-folio>.popup-body>.popup-content{margin-top:0;overflow-y:auto;padding:3px clamp(13px,4vw,32px) 10px;box-sizing:border-box;min-height:0}
+body.gd-on dialog.popup.gd-folio>.popup-body>:is(.popup-input,.popup-inputs,.popup-controls){
+ margin-inline:5%!important;width:90%!important;box-sizing:border-box
+}
+body.gd-on dialog.popup.gd-folio .popup-content :is(h3,h4,.standoutHeader):not([class*="fa-"]){
+ padding:8px 0;margin:3px 0 9px;text-align:left;background:none!important;border:0;border-bottom:1px solid var(--line);font:normal 16px/1.6 var(--book)!important
+}
+body.gd-on dialog.popup.gd-folio>.popup-body>.popup-controls{justify-content:space-between;flex-wrap:wrap;padding:6px 0 10px;border-top:1px solid var(--line)}
+body.gd-on :is(#select_chat_popup,#bulk_tag_popup,#completion_prompt_manager_popup,dialog.popup.gd-folio) :is(.popup-controls,.popup-inputs,.completion_prompt_manager_popup_entry_form_control) .menu_button.result-control:not(.redWarningBG,.displayNone),
+body.gd-on :is(#select_chat_popup,#bulk_tag_popup,#completion_prompt_manager_popup) .menu_button:not(.active,.redWarningBG,.toggle_enabled,.displayNone){
+ border:0!important;box-shadow:none!important;background:transparent!important;color:var(--wine)!important;min-height:34px;padding:6px 10px!important
+}
+body.gd-on :is(#select_chat_popup,dialog.popup.gd-folio) :is(.select_chat_block,.tag_view_item,.dataMaidItem,.chatBackupsListItem,.userAccount,.secretKeyManagerItem,.swipe_picker_block):not(.active,.selected,.current){
+ margin:0!important;padding:12px 3px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important
+}
+body.gd-on :is(#select_chat_popup,dialog.popup.gd-folio) :is(.select_chat_block,.tag_view_item,.dataMaidItem,.chatBackupsListItem,.userAccount,.secretKeyManagerItem,.swipe_picker_block):not(.active,.selected,.current):hover{
+ background:var(--gd-hover)!important
+}
+body.gd-on dialog.popup.gd-folio :is(.secretKeyManagerItemHeader,.tag_view_name,.chatBackupsListItemName,.dataMaidCategoryName),
+body.gd-on #select_chat_popup .select_chat_block_filename{font:normal 15px/1.6 var(--book)!important;text-align:left;overflow-wrap:anywhere}
+body.gd-on :is(#character_context_menu,.ctx-menu,.ctx-sub-menu,#qr--popout,.autoComplete-wrap>.autoComplete):not(.mes_text *)>:is(li,button,.ctx-item,.list-group-item,.qr--button):not(.selected,.active,.disabled){
+ border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;
+ padding:9px 12px;line-height:1.5;text-align:left;gap:10px
+}
+body.gd-on #qr--popout :is(h3,h4),body.gd-on #bulk_tag_popup h3{padding:10px 0;border-bottom:1px solid var(--line);font:normal 18px/1.5 var(--book)}
+@media(max-height:540px){
+ body.gd-on dialog.popup.gd-folio::before{padding-block:6px}
+ body.gd-on dialog.popup.gd-folio>.popup-body::before{padding-block:3px!important;font-size:17px!important}
+}
+
+body.gd-on #character_popup h4:not(.inline-drawer-header h4),
+body.gd-on #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control>label{
+ font:normal 16px/1.6 var(--book)!important;color:var(--gd-type)!important;
+ padding:10px 0 6px;gap:8px;margin:5px 0;text-align:left
+}
+body.gd-on #character_popup>div:not(.inline-drawer):has(>textarea){border-top:1px solid var(--line);padding:6px 0}
+body.gd-on #character_popup .extension_token_counter,body.gd-on #floatingPrompt .extension_token_counter{text-align:right;padding-bottom:7px}
+body.gd-on :is(#character_popup,#cfgConfig,#floatingPrompt) .inline-drawer-header small{display:block;letter-spacing:normal}
+body.gd-on :is(#floatingPrompt,#cfgConfig) .inline-drawer-content>small:first-child{display:block;padding-bottom:6px}
+body.gd-on #floatingPrompt .inline-drawer-content>.flex-container:has(>input[type=number])>input{width:100%;text-align:right;color:var(--wine)!important}
+body.gd-on dialog.popup.gd-folio>.popup-body>.popup-controls{flex-shrink:0}
+body.gd-on dialog.popup.gd-folio>.popup-button-close{width:34px;height:34px;top:5px;right:4%;line-height:34px}
+body.gd-on dialog.popup.gd-folio .popup-content :is(.userAccount,.secretKeyManagerItemHeader,.dataMaidItem,.tag_view_item){align-items:center;gap:9px;flex-wrap:wrap}
+body.gd-on dialog.popup.gd-folio :is(.extensions_info,.secretKeyManager,.chatBackupsList,.dataMaidDialog) .menu_button:not(.active,.redWarningBG,.toggle_enabled,.displayNone){
+ background:none!important;box-shadow:none!important;border-color:transparent!important;color:var(--wine)!important
+}

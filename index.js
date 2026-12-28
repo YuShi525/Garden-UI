@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,roleSize:0,personaSize:0,bookTitle:'SILLY TAVERN',stIcon:true,plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,roleSize:0,personaSize:0,bookTitle:'SILLY TAVERN',tabIcon:'classic',plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={roleSize:[10,36],personaSize:[10,36],width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
 for(const variant of ['day','night']){
@@ -15,6 +15,11 @@ for(const variant of ['day','night']){
    const saved=JSON.parse(localStorage.getItem(key))||{...old,wall:localStorage.getItem('garden-ui:wallpaper')==='1',...(variant==='night'?{cn:old.nightcn,en:old.nighten}:{})}
    for(const k of Object.keys(defaults)){
      const v=saved[k]
+     if(k==='tabIcon'){
+       if(['classic','st','ss'].includes(v))prefs[k]=v
+       else if(saved.stIcon===false)prefs[k]='ss'
+       continue
+     }
      if(k==='bookTitle'){
        if(typeof v==='string'&&v.trim()&&v.trim()!=='THE GARDEN OF ALL THINGS')prefs[k]=v.trim().slice(0,60)
      }else if(limits[k]){
@@ -182,7 +187,7 @@ function palette(){
 palette()
 function commitPref(k,v){
  prefs[k]=v;palette()
- if(k==='stIcon')gardenTabIcon(active)
+ if(k==='tabIcon')gardenTabIcon(active)
  try{localStorage.setItem(profiles[gardenVariant||'day'].key,JSON.stringify(prefs))}catch{}
  if(['quality','first','offscreen','rotate','release','scripts'].includes(k))b.dispatchEvent(new CustomEvent(settingsEvent,{detail:k}))
 }
@@ -197,7 +202,7 @@ function preferences(){
    const label=document.createElement('label'),input=document.createElement(type==='select'?'select':'input')
    label.className='gd-row gd-pref';input.dataset.pref=k;input.setAttribute('aria-label',name)
    if(type==='select'){
-     for(const [key,text] of [['fine','精致'],['balanced','均衡'],['light','轻盈']])input.add(new Option(text,key))
+     for(const [key,text] of (k==='tabIcon'?[['classic','经典 ST'],['st','旧版 ST'],['ss','交叠 SS']]:[['fine','精致'],['balanced','均衡'],['light','轻盈']]))input.add(new Option(text,key))
    }else input.type=type
    if(type==='checkbox')input.checked=prefs[k];else input.value=prefs[k]
    input.onchange=()=>commitPref(k,type==='checkbox'?input.checked:input.value)
@@ -243,7 +248,7 @@ function preferences(){
  option('widePages','子页通栏纹理','checkbox','同步应用到十个设置子页，独立于设置首页。')
  option('plainActions','简约文字操作栏','checkbox','操作按钮与加号去掉底框，关闭后恢复原样。')
  option('softFields','轻色搜索与下拉框','checkbox','淡底细线标记可选区域，关闭后恢复原样。')
- option('stIcon','ST 标签页图标','checkbox','开启使用 ST，关闭切回原来的 SS。')
+ option('tabIcon','浏览器标签页图标','select')
  option('menuIcons','输入栏菜单图标','checkbox','显示聊天菜单和魔法棒菜单中的图标。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
  const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,roleSize:18,personaSize:18,spacing:198})
@@ -357,7 +362,7 @@ function fitGarden(on){
 let restoreGardenIcon,restoreGardenPrompt
 function gardenTabIcon(enabled){
  if(!enabled){restoreGardenIcon?.();restoreGardenIcon=null;return}
- const url=new URL(prefs.stIcon?'./tab-st.svg?v=200':'./garden-ss.svg?v=188',import.meta.url).href
+ const url=new URL(prefs.tabIcon==='classic'?'./tab-classic.svg?v=210':prefs.tabIcon==='st'?'./tab-st.svg?v=200':'./garden-ss.svg?v=188',import.meta.url).href
  if(restoreGardenIcon?.url===url)return
  restoreGardenIcon?.()
  const old=document.querySelector('link[rel~="icon"]')
@@ -2212,9 +2217,51 @@ function gardenThemes(){
  }
 }
 // Keep native drawer callbacks and stop/reverse behavior. Never change global fx speed.
+// Decorate only recognised native dialogs. Preserve the original subtree and form lifecycle.
+const gardenFolios=[
+ ['.scenario_override','CHAT','情景设定'],
+ ['[data-i18n="Chat Lorebook"],[data-i18n="Persona Lorebook for"]','LOREBOOK','关联世界书'],
+ ['#token_counter_textarea','TOKENS','词元统计'],
+ ['.attachmentsList,.dataBankAttachments','ARCHIVE','资料库'],
+ ['#qr--modalEditor','QUICK REPLIES','快速回复'],
+ ['#regex_editor_template,.regex_editor','REGEX','正则脚本'],
+ ['[data-i18n="Creating a Connection Profile"],[data-i18n="Included settings:"],[data-i18n="Omitted Settings:"]','PROFILES','连接配置'],
+ ['.secretKeyManager','KEYS','密钥管理'],
+ ['#additional_parameters_source','PARAMETERS','附加参数'],
+ ['#export_connection_data_yes','EXPORT','导出连接'],
+ ['.chatBackupsList','BACKUPS','聊天备份'],
+ ['.swipe_picker_block','REPLIES','候选回复'],
+ ['.extensions_info','EXTENSIONS','扩展管理'],
+ ['.userAccount,.userChangeNameButton','ACCOUNT','账户管理'],
+ ['.dataMaidDialog','STORAGE','存储管理'],
+ ['.tag_view_item','TAGS','标签管理'],
+ ['#debug_table','DIAGNOSTICS','诊断'],
+ ['#del_chat_checkbox,#del_char_checkbox','DELETE','删除确认'],
+ ['[data-i18n="Import Characters"]','IMPORT','导入角色'],
+ ['[data-i18n="chat_rename_1"]','RENAME','重命名'],
+ ['[data-i18n^="Enter the Git URL"]','INSTALL','安装扩展'],
+ ['[data-i18n^="Are you sure you want to duplicate"]','DUPLICATE','复制确认'],
+ ['[data-i18n^="Are you sure you want to connect"]','CONNECTION','连接确认']
+]
 function gardenDrawers(){
+ const ctx=window.SillyTavern?.getContext?.()
+ if(ctx?.eventTypes?.POPUP_OPENED)ctx.eventSource?.on?.(ctx.eventTypes.POPUP_OPENED,popup=>{
+   if(!active)return
+   const {dlg,content}=popup||{}
+   const body=dlg?.querySelector?.('.popup-body')
+   if(!body||!content?.querySelector||content.querySelector('iframe,object,embed,.img_enlarged_container,.cropper-container'))return
+   const entry=gardenFolios.find(([selector])=>content.querySelector(selector))
+   if(!entry)return
+   dlg.dataset.gdKicker=entry[1]
+   body.dataset.gdCaption=entry[2]
+   dlg.classList.add('gd-folio')
+ })
+ // Skip the app's automatic first expansion only. User clicks still bubble.
+ if(typeof window.jQuery==='function')window.jQuery('#ANBlockToggle,#CFGBlockToggle')?.on?.('click.gdFolio',e=>{
+   if(active&&e.isTrigger&&!e.originalEvent)e.stopPropagation()
+ })
  window.jQuery?.Animation?.prefilter?.(function(el,props,opts){
-   if(props.height!=='toggle'||!active||!el.matches?.('.gd-sheet .inline-drawer-content'))return
+   if(props.height!=='toggle'||!active||!el.matches?.(':is(.gd-sheet,#floatingPrompt,#cfgConfig,#character_popup) .inline-drawer-content'))return
    this.duration=opts.duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:150
  },true)
 }
