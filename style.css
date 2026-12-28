@@ -818,7 +818,17 @@ body.gd-on #PersonaManagement.gd-sheet .avatar-container .ch_description{
  color:var(--gd-secondary);font:13px/1.6 var(--book);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%
 }
 body.gd-on #PersonaManagement.gd-sheet .avatar-container .character_select_container{min-width:0}
-body.gd-on #PersonaManagement.gd-sheet .avatar-container .avatar img{border-radius:50%!important;object-fit:cover}
+body.gd-on #PersonaManagement.gd-sheet #user_avatar_block .avatar-container .avatar{
+ --gd-persona-size:var(--avatar-base-width,60px);
+ flex:none!important;
+}
+body.gd-on #PersonaManagement.gd-sheet #user_avatar_block .avatar-container .avatar,
+body.gd-on #PersonaManagement.gd-sheet #user_avatar_block .avatar-container .avatar img{
+ box-sizing:border-box;width:var(--gd-persona-size)!important;height:var(--gd-persona-size)!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ border-radius:50%!important;
+}
+body.gd-on #PersonaManagement.gd-sheet #user_avatar_block .avatar-container .avatar img{display:block;object-fit:cover!important;object-position:center!important}
 body.gd-on #PersonaManagement.gd-sheet #persona_controls{grid-template-columns:minmax(0,1fr) minmax(85px,36%);gap:12px;padding-block:10px}
 body.gd-on #PersonaManagement.gd-sheet #persona_controls #your_name{opacity:1;color:var(--wine)!important;white-space:normal}
 body.gd-on #PersonaManagement.gd-sheet .persona_controls_buttons_block{gap:0;border-block:1px solid var(--line);padding:5px 0;margin:0}
