@@ -429,7 +429,7 @@ body.gd-on :is(dialog.popup:not(.transparent_dialogue_popup),#dialogue_popup,#ch
 body.gd-on :is(dialog.popup:not(.transparent_dialogue_popup),#dialogue_popup,#character_popup,#completion_prompt_manager_popup,#floatingPrompt,#cfgConfig,#logprobsViewer,.popper-modal,.gd-sheet,.select2-dropdown) :is(.menu_button.active,.menu_button.popup-button-ok,.menu_button.menu_button_default,.menu_button.toggle_enabled){
    background:var(--gd-select)!important;color:var(--gd-check)!important
  }
-body.gd-on :is(dialog.popup:not(.transparent_dialogue_popup),#dialogue_popup,#character_popup,#completion_prompt_manager_popup,#floatingPrompt,#cfgConfig,#logprobsViewer,.popper-modal,.gd-sheet,.select2-dropdown) :is(.text_pole,textarea,select,select option,input:is([type=text],[type=number],[type=search],[type=password],[type=email],[type=url]),.select2-selection,.select2-search__field){
+body.gd-on :is(dialog.popup:not(.transparent_dialogue_popup),#dialogue_popup,#character_popup,#completion_prompt_manager_popup,#floatingPrompt,#cfgConfig,#logprobsViewer,.popper-modal,.gd-sheet,.select2-dropdown) :is(.text_pole,textarea,select,input:is([type=text],[type=number],[type=search],[type=password],[type=email],[type=url]),.select2-selection,.select2-search__field){
    background-color:var(--gd-control)!important;color:var(--gd-type)!important;
    border:1px solid var(--line)!important;border-radius:8px!important;box-shadow:none!important;
    font-family:var(--book)!important;max-width:100%;caret-color:var(--wine)
@@ -601,7 +601,7 @@ body.gd-on #rm_extensions_block.gd-sheet :is(#extensions_url,#extensions_api_key
  margin:0;width:100%;box-sizing:border-box;min-height:37px;justify-content:center
 }
 body.gd-on :is(#options .options-content a,#extensionsMenu>.extension_container>div,#extensionsMenu>div:not(.extension_container)){
- filter:none!important;opacity:1!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent;
+ border-radius:0!important;filter:none!important;opacity:1!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent;
  background:transparent!important;transition:background-color .12s ease,color .12s ease!important
 }
 body.gd-on :is(#options .options-content a,#extensionsMenu>.extension_container>div,#extensionsMenu>div:not(.extension_container)):is(:hover,:focus-visible,:active){
@@ -716,26 +716,6 @@ body.gd-on .ui-autocomplete .ui-menu-item .ui-state-active{
  background:var(--gd-choice)!important;color:var(--gd-choice-ink)!important;opacity:1!important;filter:none!important;box-shadow:inset 2px 0 currentColor!important
 }
 body.gd-on .select2-dropdown .select2-search__field{width:100%!important;min-height:36px;box-sizing:border-box}
-@supports (appearance:base-select){
- body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple],.select2-hidden-accessible,[size]:not([size="1"])),
- body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple],.select2-hidden-accessible,[size]:not([size="1"]))::picker(select){
-  appearance:base-select!important
- }
- body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select::picker(select){
-  background:var(--cream)!important;color:var(--gd-type);border:1px solid var(--line);border-radius:12px;
-  box-shadow:var(--gd-elevation);padding:4px;max-height:45dvh;max-width:calc(100vw - 24px);scrollbar-width:thin
- }
- body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple],.select2-hidden-accessible,[size]:not([size="1"])) option{
-  padding:9px 10px;min-height:38px;font:15px/1.45 var(--book);white-space:normal;overflow-wrap:anywhere;
-  background:var(--cream)!important;color:var(--gd-type)!important;border-radius:6px
- }
- body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple]) option:checked{color:var(--wine)!important}
- body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) select:not([multiple]) option:is(:hover,:focus-visible):not(:disabled){
-  background:var(--gd-choice)!important;color:var(--gd-choice-ink)!important
- }
- body.gd-on :is(.gd-sheet,#gd-panel,dialog.popup) option:disabled{opacity:.55}
-}
-
 /* Presets and sampling controls */
 body.gd-on #left-nav-panel.gd-sheet #clickSlidersTips{position:static;width:100%;font:13px/1.5 var(--book);color:var(--gd-secondary);padding:0 20px 10px 0;text-align:left}
 body.gd-on #left-nav-panel.gd-sheet .scrollableInner{padding-inline:0;scrollbar-width:thin}
@@ -882,7 +862,18 @@ body.gd-on .gd-picker input[type=search]{
  font:16px var(--book);box-shadow:none!important;outline:0
 }
 body.gd-on .gd-picker input:focus{outline:1px solid var(--wine)}
-body.gd-on #gd-choices{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+/* A modal picker lives inside its dialog. Reset native popover insets and dialog button chrome. */
+body.gd-on dialog.popup .gd-picker,body.gd-on dialog[open] .gd-picker{
+ inset:auto;margin:0;padding:0;max-width:calc(100vw - 20px);min-width:0
+}
+body.gd-on dialog[open] .gd-picker #gd-choices button[role=option]{
+ border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;
+ background:transparent!important;color:var(--gd-type)!important;box-shadow:none!important
+}
+body.gd-on dialog[open] .gd-picker #gd-choices button[role=option].gd-hit{
+ background:var(--gd-choice)!important;color:var(--gd-choice-ink)!important;box-shadow:inset 3px 0 var(--wine)!important
+}
+body.gd-on #gd-choices{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 body.gd-on #gd-choices button,body.gd-on .gd-index button,body.gd-on #left-nav-panel .gd-more{
  display:flex;align-items:center;gap:12px;width:100%;font:15px/1.55 var(--book);color:var(--gd-type);
  padding:11px 12px;margin:0;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;
@@ -1060,12 +1051,12 @@ body.gd-on #WorldInfo.gd-sheet [name=contentAndCharFilterBlock] label:has(.mdhot
 #gd-panel .gd-cap .gd-expand{height:40px;text-align:center;padding:0}
 #gd-panel .gd-expand svg{vertical-align:middle;width:19px;height:19px;pointer-events:none}
 #gd-panel button[hidden]{display:none!important}
-body.gd-on #top-settings-holder .gd-sheet select:not([multiple],.select2-hidden-accessible,[size]:not([size="1"])){
+body.gd-on :is(#top-settings-holder .gd-sheet,#gd-panel,dialog.popup,#select_chat_popup,#dialogue_popup,#character_popup,#completion_prompt_manager_popup,#floatingPrompt,#cfgConfig,#logprobsViewer,.popper-modal,#options,#extensionsMenu) select:not([multiple],.select2-hidden-accessible,[data-select2-id],.selectized,[size]:not([size="1"]),.choices *,.ts-wrapper *,.select2-container *){
  appearance:none!important;-webkit-appearance:none!important;
  background-image:linear-gradient(45deg,transparent 47%,currentColor 48% 60%,transparent 61%),linear-gradient(-45deg,transparent 47%,currentColor 48% 60%,transparent 61%)!important;
  background-size:6px 6px!important;background-position:right 14px center,right 9px center!important;background-repeat:no-repeat!important;padding-right:27px!important
 }
-body.gd-on #top-settings-holder .gd-sheet select::picker-icon{display:none!important}
+
 body.gd-on #top-settings-holder .gd-sheet :is(label[for=persona-management-dropdown],label[for=char-management-dropdown])::after{content:none!important}
 body.gd-on #top-settings-holder .gd-sheet .select2-selection--single{background-image:none!important}
 body.gd-on #top-settings-holder .gd-sheet .select2-selection__arrow:after,
@@ -2042,8 +2033,16 @@ body.gd-on dialog.popup.gd-folio :is(.extensions_info,.secretKeyManager,.chatBac
  }
  body.gd-on #sheld #form_sheld{padding:4px 1px max(5px,env(safe-area-inset-bottom,0px))!important}
  body.gd-on #sheld #send_form{padding:2px 5px!important;gap:2px;border-radius:14px!important}
+ /* Only the composer row is nowrap. Keep attachments and quick replies on their own rows. */
+ body.gd-on #sheld #send_form #nonQRFormItems{
+  flex-flow:row nowrap!important;align-items:center!important;min-width:0;column-gap:3px
+ }
+ body.gd-on #sheld #send_form :is(#leftSendForm,#rightSendForm){
+  flex:0 0 auto!important;flex-flow:row nowrap!important;width:auto!important;max-width:none!important;
+  align-items:center!important;gap:2px;padding-inline:0
+ }
  body.gd-on #sheld #send_form #send_textarea{
-  box-sizing:border-box;min-height:36px!important;padding:6px 5px!important;line-height:24px!important
+  flex:1 1 0%!important;min-width:0!important;box-sizing:border-box;min-height:36px!important;padding:6px 5px!important;line-height:24px!important
  }
  body.gd-on #sheld #send_form #send_textarea:placeholder-shown:not(:focus){height:36px!important}
 

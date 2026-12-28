@@ -395,7 +395,7 @@ function gardenPrompt(enabled){
  }
 }
 function mode(v){if(v&&!gardenVariant)return
- dismissTray();active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);gardenTabIcon(v);gardenPrompt(v);chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
+ dismissTray();dismissPicker?.();active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);gardenTabIcon(v);gardenPrompt(v);chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
 const end=$('#mes_stop'),right=$('#rightSendForm')
 if(end&&right){
  const sync=()=>right.classList.toggle('gd-busy',getComputedStyle(end).display!=='none')
@@ -418,7 +418,14 @@ function gardenPicker(select,anchor=select){
  const box=document.createElement('div'),search=document.createElement('input'),list=document.createElement('div')
  box.className='gd-picker';search.type='search';search.placeholder='搜索…';search.setAttribute('aria-label','搜索选项')
  list.setAttribute('role','listbox');list.id='gd-choices';search.setAttribute('aria-controls',list.id)
- box.append(search,list);b.append(box)
+ const dialog=anchor.closest('dialog[open]')
+ const host=dialog||b
+ box.append(search,list);host.append(box)
+ // Keep the picker in the modal focus scope and above its scrolling content.
+ if(dialog&&box.showPopover){
+   box.popover='manual'
+   box.showPopover()
+ }
  const ac=new AbortController(),signal=ac.signal
  const choices=Array.from(select.options).filter(o=>!o.hidden&&!o.parentElement.hidden&&o.style.display!=='none')
  let rows=[],cursor=-1
@@ -461,6 +468,7 @@ function gardenPicker(select,anchor=select){
    list.append(frag);move(Math.max(0,rows.findIndex(r=>r.getAttribute('aria-selected')==='true')))
  }
  function place(){
+   if(!anchor.isConnected||!anchor.getClientRects().length){end();return}
    const r=anchor.getBoundingClientRect(),v=window.visualViewport
    const top=v?.offsetTop||0,bottom=top+(v?.height||innerHeight),above=r.top-top,below=bottom-r.bottom
    const w=Math.min(Math.max(r.width,270),innerWidth-22)
@@ -481,17 +489,25 @@ function gardenPicker(select,anchor=select){
    else if(rows.length)move((cursor+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length)
  }
  document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))end()},{capture:true,signal})
- current.el.addEventListener('scroll',()=>end(),{signal})
+ if(dialog)dialog.addEventListener('close',()=>end(),{signal})
+ document.addEventListener('scroll',e=>{
+   if(!box.contains(e.target)&&e.target.contains?.(anchor))end()
+ },{capture:true,signal})
  window.addEventListener('resize',place,{signal});window.visualViewport?.addEventListener('resize',place,{signal})
- if(matchMedia('(pointer:fine)').matches)search.focus({preventScroll:true})
+ if(box.isConnected&&matchMedia('(pointer:fine)').matches)search.focus({preventScroll:true})
 }
 for(const kind of ['mousedown','click','keydown'])document.addEventListener(kind,e=>{
  const s=e.target.closest?.('select')
- if(!current||!s||!current.el.contains(s)||s.closest('dialog')||e.defaultPrevented||s.multiple||s.size>1||s.disabled||!s.options.length||s.matches('.select2-hidden-accessible,[data-select2-id],.selectized')||s.closest('.select2-container,.choices,.ts-wrapper'))return
- if(kind==='keydown'&&!['Enter',' ','ArrowDown','ArrowUp'].includes(e.key))return
+ if(!active||!s||e.defaultPrevented||s.multiple||s.size>1||s.matches(':disabled,.select2-hidden-accessible,[data-select2-id],.selectized')||!s.options.length)return
+ if(s.closest('#chat,.select2-container,.choices,.ts-wrapper,[contenteditable=true],.cropper-container'))return
+ if(!current?.el.contains(s)&&!s.closest('#gd-panel,dialog.popup[open],#select_chat_popup,#dialogue_popup,#character_popup,#completion_prompt_manager_popup,#floatingPrompt,#cfgConfig,#logprobsViewer,.popper-modal,#options,#extensionsMenu'))return
+ if(kind==='keydown'&&(e.isComposing||!['Enter',' ','ArrowDown','ArrowUp'].includes(e.key)))return
  if(kind!=='keydown'&&e.button!==0)return
  e.preventDefault()
- if(kind!=='mousedown')gardenPicker(s)
+ if(kind!=='mousedown'){
+   if(kind==='keydown')e.stopPropagation()
+   gardenPicker(s)
+ }
 },true)
 
 // Both views use the same portrait layers and particle painter.
