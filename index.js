@@ -199,10 +199,17 @@ const skinKey=k=>'garden-ui:look:v1:'+k
 function validHeader(v){return typeof v==='string'&&v.length<=400000&&/^data:image\/(webp|jpeg);base64,[a-z0-9+/]+=*$/i.test(v)}
 const homeWeights=new Map([[400,'常规'],[500,'中等'],[600,'半粗（默认）'],[700,'粗体']])
 const barSizes={leftSize:'左侧书名',middleSize:'中间日期与时间',rightSize:'右侧名称'}
+const duskDefaults={duskBase:'#211e22',duskPaper:68,duskWash:68,duskBlur:0,duskInk:'#f4eee7',duskQuote:'#86bbd9'}
+const duskLabels={duskBase:'夜读底色',duskPaper:'正文底色浓度',duskWash:'两侧遮罩',duskBlur:'背景模糊',duskInk:'夜读正文',duskQuote:'引语与斜体'}
 function cleanLook(data){
  const out={}
  for(const k of Object.keys(paintFields))if(hexColor(data?.[k]))out[k]=data[k]
  for(const k of Object.keys(barSizes))if(Number.isInteger(data?.[k])&&data[k]>=10&&data[k]<=28)out[k]=data[k]
+ if(data?.dusk===true)out.dusk=true
+ for(const [key,def] of Object.entries(duskDefaults)){
+   const v=data?.[key]
+   if(typeof def==='string'?hexColor(v):Number.isInteger(v)&&v>=0&&v<=(key==='duskBlur'?24:100))out[key]=v
+ }
  if(homeWeights.has(data?.homeWeight))out.homeWeight=data.homeWeight
  if(Number.isInteger(data?.fade)&&data.fade>=0&&data.fade<=100)out.fade=data.fade
  if(['modern','book'].includes(data?.font))out.font=data.font
@@ -278,6 +285,19 @@ async function headerImage(file){
    throw Error('图片细节过多，请裁剪后重试')
  }finally{URL.revokeObjectURL(url)}
 }
+function paintReading(look){
+ const on=gardenVariant==='blanc'&&look.dusk===true
+ b.classList.toggle('gd-dusk',on)
+ b.classList.toggle('gd-glass',on||prefs.glass)
+ for(const [key,def] of Object.entries(duskDefaults)){
+   const prop='--gd-'+key
+   if(!on){b.style.removeProperty(prop);continue}
+   let value=look[key]??def
+   if(key==='duskBase')value=value.slice(1).match(/../g).map(x=>parseInt(x,16)).join(',')
+   else if(typeof def==='number')value+=key==='duskBlur'?'px':'%'
+   b.style.setProperty(prop,value)
+ }
+}
 function palette(){
  paintLook(profiles[gardenVariant||'day'].look)
  chapters()
@@ -292,7 +312,7 @@ function palette(){
  b.classList.toggle('gd-menu-icons',prefs.menuIcons)
  b.classList.toggle('gd-wall',prefs.wall)
  b.dataset.gdQuality=prefs.quality
- b.classList.toggle('gd-glass',prefs.glass)
+ paintReading(profiles[gardenVariant||'day'].look)
  for(const key of ['blur','wash','paper'])b.style.setProperty('--gd-read-'+key,prefs[key]+(key==='blur'?'px':'%'))
 }
 palette()
@@ -488,13 +508,69 @@ function preferences(sectionToOpen=''){
    return input
  }
  function readingStyle(){
+   if(variant!=='blanc'){lightReading(host);return}
+   const mode=document.createElement('select'),line=document.createElement('label')
+   const light=document.createElement('div'),dark=document.createElement('div')
+   line.className='gd-row gd-pref'
+   mode.setAttribute('aria-label','阅读配色')
+   mode.add(new Option('默认白','white'));mode.add(new Option('暮蓝夜读','dusk'))
+   line.append('阅读配色',mode)
+   light.className=dark.className='gd-reading-options'
+   host.append(line,light,dark)
+   lightReading(light)
+   const sample=document.createElement('div')
+   sample.className='gd-dusk-sample'
+   sample.innerHTML='暮色落在窗台上。<q>今晚读到哪里了？</q>'
+   dark.append(sample)
+   const inputs=new Map()
+   function refresh(){
+     light.hidden=!!look.dusk;dark.hidden=!look.dusk
+     mode.value=look.dusk?'dusk':'white'
+     for(const [key,update] of inputs)update(look[key]??duskDefaults[key])
+     paintReading(look)
+   }
+   const snapshot=()=>Object.fromEntries(['dusk',...Object.keys(duskDefaults)].map(k=>[k,look[k]]))
+   let saved=snapshot()
+   function persist(){
+     if(saveLook())saved=snapshot()
+     else for(const [k,v] of Object.entries(saved)){
+       if(v===undefined)delete look[k]
+       else look[k]=v
+     }
+     refresh()
+   }
+   mode.onchange=()=>{if(mode.value==='dusk')look.dusk=true;else delete look.dusk;persist()}
+   for(const [key,name] of Object.entries(duskLabels)){
+     const field=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output')
+     const color=typeof duskDefaults[key]==='string',unit=key==='duskBlur'?' px':'%'
+     field.className=color?'gd-row gd-pref':'gd-slider'
+     input.type=color?'color':'range';input.setAttribute('aria-label',name)
+     if(!color){input.min=0;input.max=key==='duskBlur'?24:100}
+     field.append(name,out,input);dark.append(field)
+     function display(v){
+       out.textContent=color?v:v+unit
+       input.setAttribute('aria-valuetext',out.textContent)
+     }
+     inputs.set(key,v=>{input.value=String(v);display(v)})
+     input.oninput=()=>{
+       look[key]=color?input.value:Number(input.value)
+       display(look[key]);paintReading(look)
+     }
+     input.onchange=()=>{input.oninput();persist()}
+   }
+   const reset=document.createElement('button')
+   reset.type='button';reset.className='gd-row';reset.textContent='恢复暮蓝夜读默认值　↺'
+   reset.onclick=()=>{for(const key of inputs.keys())delete look[key];persist()}
+   dark.append(reset);refresh()
+ }
+ function lightReading(container){
    const block=document.createElement('div')
    block.className='gd-reading-options'
    const label=document.createElement('label'),choice=document.createElement('select')
    label.className='gd-row';choice.setAttribute('aria-label','正文样式')
    choice.add(new Option('原版','original'));choice.add(new Option('雾面','glass'))
    choice.value=prefs.glass?'glass':'original'
-   label.append('正文样式',choice);host.append(label,block)
+   label.append('正文样式',choice);container.append(label,block)
    choice.onchange=()=>{commitPref('glass',choice.value==='glass');block.hidden=!prefs.glass}
    block.hidden=!prefs.glass
    block.innerHTML='<p class="gd-note">使用酒馆背景。中央只模糊底图，两侧保持清晰。遮罩越高，背景越淡。手机竖屏时两侧较窄。</p>'

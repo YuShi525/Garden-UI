@@ -2351,3 +2351,34 @@ body.gd-on:is(.gd-blanc,.gd-linen) :is(#gd-panel,.gd-sheet,#send_form,#select_ch
   background-color:var(--gd-highlight)!important;color:#191919!important;text-shadow:none!important
  }
 }
+
+/* 1.1.0 — Only the reading surface takes the night palette. */
+body.gd-on.gd-blanc.gd-dusk.gd-glass:not(.gd-reading-room) #gd-paper{
+ --gd-tint:var(--gd-duskBase);--gd-read-paper:var(--gd-duskPaper);
+ --gd-read-wash:var(--gd-duskWash);--gd-read-blur:var(--gd-duskBlur)
+}
+body.gd-on.gd-blanc.gd-dusk #sheld #chat{
+ background:transparent!important;
+ --gd-ink:var(--gd-duskInk);--gd-ink-text:var(--gd-duskInk);--gd-type:var(--gd-duskInk);
+ --gd-quote-text:var(--gd-duskQuote);--gd-gold:var(--gd-duskQuote);
+ --wine:var(--gd-duskInk);--gd-secondary:var(--gd-duskInk);--gd-muted:var(--gd-duskInk);
+ --line:color-mix(in srgb,var(--gd-duskInk) 38%,transparent);
+ color:var(--gd-duskInk);scrollbar-color:#ffffff55 transparent
+}
+body.gd-on.gd-blanc.gd-dusk #gd-title{color:var(--gd-duskInk)!important;border-color:#ffffff45}
+body.gd-on.gd-blanc.gd-dusk #chat>.mes>.mes_block>.mes_text>textarea#curEditTextarea{
+ background:rgb(var(--gd-duskBase))!important;color:var(--gd-duskInk)!important
+}
+body.gd-on.gd-blanc.gd-dusk #chat :is(.mes_edit_buttons,.gd-action-tray,.mes_reasoning_summary){
+ --gd-type:#191919;--gd-select:#191919
+}
+#gd-panel .gd-reading-options .gd-pref output{font:13px monospace;margin-left:auto}
+#gd-panel .gd-reading-options .gd-pref input[type=color]{margin-left:8px}
+#gd-panel .gd-dusk-sample{
+ width:84%;margin:12px auto;padding:16px;line-height:1.85;border-radius:8px;
+ background:linear-gradient(rgba(var(--gd-duskBase),var(--gd-duskPaper)),rgba(var(--gd-duskBase),var(--gd-duskPaper))),linear-gradient(125deg,#77747b,#ded3c1 62%,#858a93);
+ color:var(--gd-duskInk)
+}
+#gd-panel .gd-dusk-sample q{display:block;color:var(--gd-duskQuote);quotes:'“' '”'}
+body.gd-on.gd-blanc.gd-dusk #chat .gd-action-tray:popover-open{--wine:#191919;--line:#dedede}
+body.gd-on.gd-blanc.gd-dusk #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_delete{color:#ffb5ad!important}
