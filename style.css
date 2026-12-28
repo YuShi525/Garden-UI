@@ -166,7 +166,7 @@ body.gd-on #gd-library:not([hidden]){
 #gd-library button:disabled{opacity:.48;cursor:default}
 #gd-library .gd-shelf{background:var(--gd-paperf2,#fbf3e9f2);border:1px solid var(--gd-edge73,#bf987b73);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;min-height:0;box-shadow:0 10px 34px #64352e0b}
 #gd-library header{padding:18px 0 0;color:var(--wine)}
-#gd-library header small,.gd-bookname small{font:11px Georgia;letter-spacing:.28em}
+#gd-library header small{font:11px Georgia;letter-spacing:.28em}
 #gd-library header small{padding-left:7%}
 #gd-library h2{display:flex;align-items:center;gap:10px;font:normal 23px var(--book);margin:9px 0 0;padding:8px 5% 8px 7%;background:linear-gradient(#fff5ec70,#fff5ec70),url(rose.webp) 50% 35%/cover;letter-spacing:.09em;min-height:52px}
 #gd-library .gd-total,#gd-library h2 button{font:14px var(--book);letter-spacing:0;color:var(--gd-muted,#693f3a)}
@@ -253,24 +253,7 @@ body.gd-on #gd-library:not([hidden]){
  #gd-library .gd-sub{margin-bottom:6px}
  #gd-library .gd-go button{font-size:13px;padding:8px}
 }
-/* Opening scene lives inside SillyTavern's loading dialog. */
-.gd-bloom{position:fixed;inset:0;width:100vw;height:100dvh;display:grid;place-items:center;overflow:hidden;z-index:999999;pointer-events:none;color:var(--gd-gold,#7a243b);background:radial-gradient(ellipse,var(--gd-back,#fffaf1) 8%,var(--gd-paper,#fae7db) 56%,var(--gd-back,#edc1b6));text-shadow:none}
-.gd-bloom.gd-fast{animation:gdFade 1s both}
-.gd-bloom .gd-rays{position:absolute;inset:50%}
-.gd-rays i{position:absolute;transform:rotate(var(--angle));width:1px;height:1px}
-.gd-rays i:after{content:'';display:block;width:var(--length);height:1px;background:linear-gradient(90deg,transparent,#ae7245);animation:gdRay 1.45s var(--delay) cubic-bezier(.5,.04,.9,.56) infinite}
-.gd-rays i:nth-child(3n):after{background:linear-gradient(90deg,transparent,var(--gd-gold,#8e2948));height:3px;border-radius:100%}
-.gd-seal{width:118px;height:118px;border:1px solid #b18261;border-radius:50%;position:relative;background:var(--gd-paper,#fff6e9);display:grid;place-items:center}
-.gd-seal:before,.gd-seal:after{content:'';position:absolute;inset:-9px;border:1px solid #9f4f47;border-radius:44% 56% 46% 54%;animation:gdTurn 6s linear infinite}
-.gd-seal:after{animation-direction:reverse;border-color:#c29d64}
-.gd-bookname{position:absolute;top:calc(50% + 95px);text-align:center;font:22px var(--book);background:var(--gd-paperd9,#fae9ded9);padding:7px 14px;border-radius:14px}
-.gd-bookname small{display:block;margin-top:9px;font-size:10px}
-@keyframes gdTurn{to{transform:rotate(1turn)}}
-@keyframes gdRay{from{opacity:0;transform:translateX(55px) scaleX(.1)}50%{opacity:.68}to{opacity:0;transform:translateX(72vmax) scaleX(1.8)}}
-@keyframes gdFade{0%,65%{opacity:1}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){body.gd-on #gd-library,#gd-library *, .gd-bloom *,.gd-bloom *:after,.gd-bloom *:before{animation:none!important;transition:none!important}.gd-rays,.gd-dust{display:none}}
-.gd-bloom.gd-leave{animation:gdLeave .48s ease-out both}
-@keyframes gdLeave{to{opacity:0;transform:scale(1.22)}}
+@media(prefers-reduced-motion:reduce){body.gd-on #gd-library,#gd-library *{animation:none!important;transition:none!important}.gd-dust{display:none}}
 #gd-library header small{color:var(--wine)!important}
 #gd-library button small{color:inherit!important}
 #gd-library [hidden]{display:none!important}
@@ -291,8 +274,8 @@ body.gd-on #gd-library:not([hidden]){
 #gd-panel .gd-pref input{flex:none;margin:0 0 0 auto;accent-color:var(--wine);width:21px;height:21px;cursor:pointer}
 #gd-panel .gd-pref input[type=color]{width:43px;height:30px;padding:2px;border:1px solid var(--line);border-radius:6px;background:transparent}
 #gd-panel .gd-note{margin:8px 8% 14px;font:13px/1.65 var(--book);color:var(--gd-muted,#776054)}
-#gd-panel .gd-cap,#gd-library header small,#gd-bar,#gd-bar small,.gd-bookname small{color:var(--gd-en)!important}
-#gd-panel .gd-band,#gd-library h2,#gd-library h1,.gd-on #gd-title,.gd-bookname,.gd-sheet :is(h3,h4,h5,.inline-drawer-header,.standoutHeader,.inline-drawer-toggle){color:var(--gd-cn)!important}
+#gd-panel .gd-cap,#gd-library header small,#gd-bar,#gd-bar small{color:var(--gd-en)!important}
+#gd-panel .gd-band,#gd-library h2,#gd-library h1,.gd-on #gd-title,.gd-sheet :is(h3,h4,h5,.inline-drawer-header,.standoutHeader,.inline-drawer-toggle){color:var(--gd-cn)!important}
 #gd-bar #gd-toggle{color:var(--wine)}
 #gd-library .gd-art{opacity:.75}
 #gd-library button em{transition:color .18s}
@@ -300,7 +283,7 @@ body.gd-on #gd-library:not([hidden]){
 @media(hover:hover){
  #gd-library button:enabled:hover,#gd-library button:enabled:hover em,#gd-bar button:hover{color:var(--gd-hot,#b65363)!important}
 }
-body[data-gd-quality=light] #gd-library .gd-art,body[data-gd-quality=light] .gd-bloom *{animation:none}
+body[data-gd-quality=light] #gd-library .gd-art{animation:none}
 body.gd-on #chat>.mes:not(.last_mes,.editing) .mes_text.gd-prose:not(:has(:not(p,br,em,strong,b,i,u,s,q,blockquote,hr,ol,li,ul,del,small))):not(:focus-within){
  content-visibility:auto;contain-intrinsic-height:auto 240px
 }
@@ -374,7 +357,6 @@ body.gd-on #chat>.mes .mes_text :is(q,q em,q strong):not(pre *,code *,[contented
 body.gd-detail.gd-wide-pages #gd-panel section:not(.gd-root-menu){--gd-cap-size:calc(var(--gd-h) - 6px)}
 body.gd-detail.gd-wide-pages #gd-panel section:not(.gd-root-menu)>:is(.gd-cap,.gd-band){height:var(--gd-cap-size)}
 
-.gd-seal svg{color:var(--gd-gold,#802338)}
 .gd-on #rightSendForm.gd-busy #send_but{display:none!important}
 .gd-on #send_form #send_but{box-sizing:border-box;padding:0;margin:0;order:2}
 @media(any-pointer:coarse),(max-width:900px){
@@ -1880,6 +1862,7 @@ body.gd-on :is(#gd-panel,.gd-sheet,#select_chat_popup,dialog.popup) :is(button,i
  cursor:not-allowed
 }
 body.gd-on #preloader{background-color:var(--cream);color:var(--gd-type);backdrop-filter:none}
+body.gd-on #preloader:has(~ dialog.popup #loader.splash-screen){opacity:0}
 body.gd-on dialog.popup #loader #load-spinner{color:var(--wine);text-shadow:none}
 @media(max-width:680px){
  body.gd-on dialog.popup .extensions_info .extension_block{flex-wrap:wrap;row-gap:4px}

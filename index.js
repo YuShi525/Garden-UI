@@ -1297,36 +1297,58 @@ if(demo){
  finish();show(1)
 }
 // Garden frontispiece. Keep ST's original welcome entries as the source of truth.
-function gardenEntrance(){
- const motion=matchMedia('(prefers-reduced-motion: reduce)')
- const veil=document.createElement('div')
- veil.className='gd-bloom'
- veil.setAttribute('aria-hidden','true')
- veil.innerHTML=`<div class="gd-rays"></div><div class="gd-seal"><svg width="76" height="76" viewBox="-40 -40 80 80" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">${Array.from({length:8},(_,i)=>'<g transform="rotate('+i*45+')"><path d="M0 -6 C-23 -23 -5 -35 0 -35 C5 -35 23 -23 0 -6Z"/><path d="M0 -6 Q-3 -16 0 -26" stroke="#b68c52" stroke-width=".85"/></g>').join('')}<circle r="5.5" fill="#b68c52" stroke="none"/><circle r="2" fill="currentColor" stroke="none"/></svg></div><div class="gd-bookname">花 园<small>THE GARDEN OF ALL THINGS</small></div>`
- const rays=motion.matches||prefs.quality==='light'?0:matchMedia('(pointer:coarse)').matches?18:40
- for(let i=0;i<rays;i++){
-   const ray=document.createElement('i')
-   ray.style.cssText='--angle:'+i*137.508+'deg;--delay:-'+(i*97%1400)+'ms;--length:'+(4+i%8)+'vmax'
-   veil.firstChild.append(ray)
+// ST loads custom CSS before extensions. Paint only the native startup overlay;
+// its own opacity transition and cleanup remain in charge of the handoff.
+function gardenSplashCSS(variant){
+ const night=variant==='night'
+ const ink=night?'#efd59f':'#782337',paper=night?'#1c291d':'#f4eade',light=night?'#273b2a':'#fff8ef'
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -64 128 128" fill="none" stroke="'+ink+'" stroke-width="1.25"><circle r="58" opacity=".35"/><circle r="62" stroke-dasharray="1 5" opacity=".55"/>'+Array.from({length:8},(_,i)=>'<g transform="rotate('+i*45+')"><path d="M0 -6 C-23 -23 -5 -35 0 -35 C5 -35 23 -23 0 -6Z"/><path d="M0 -6 Q-3 -16 0 -26" stroke="#b68c52"/></g>').join('')+'<circle r="5" fill="#b68c52"/></svg>'
+ const loader='#loader.splash-screen'
+ return `/* garden-ui:${variant} */
+/* gd-splash-v1 */
+dialog.popup:has(${loader})::backdrop{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+${loader}{
+ position:fixed!important;inset:0!important;width:100%!important;height:100%!important;
+ display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:22px!important;
+ background:radial-gradient(ellipse at 50% 44%,${light},${paper} 72%)!important;
+ color:${ink}!important;text-shadow:none!important;filter:none!important;
+ transition-property:opacity!important;transition-duration:var(--animation-duration-2x,180ms)!important
+}
+${loader}>.splash-logo,${loader}>#load-spinner,${loader}>.splash-message{
+ position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;
+ clip-path:inset(50%)!important;margin:0!important
+}
+${loader}::before{
+ content:"";width:min(124px,30vh,38vw);aspect-ratio:1;
+ background:center/contain no-repeat url("data:image/svg+xml,${encodeURIComponent(svg)}")
+}
+${loader}::after{
+ content:"花 园";font:normal 22px/1.5 "Songti SC",SimSun,serif;letter-spacing:.16em;padding-left:.16em
+}
+@keyframes gdPetalArrival{from{transform:rotate(-12deg) scale(.94);opacity:.72}to{transform:rotate(0);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ ${loader}::before{animation:gdPetalArrival 1.8s ease-in-out infinite alternate}
+}
+@media(prefers-reduced-motion:reduce){
+ ${loader},${loader}>#load-spinner{transition-duration:0s!important}
+}
+/* /gd-splash-v1 */`
+}
+function installGardenSplash(c,variant){
+ const pu=c.powerUserSettings,css=gardenSplashCSS(variant),prior=pu.custom_css||''
+ // Upgrade only our own presets. Preserve hand-edited CSS and the native off switch.
+ if(prior.trim()==='/* garden-ui:'+variant+' */'||!prior.trim()){
+   pu.custom_css=css
+   const editor=$('#customCSS')
+   if(editor&&(editor.value||'').trim()===prior.trim())editor.value=css
  }
- const splash=$('#loader.splash-screen')||$('.splash-screen:has(.splash-logo)')
- if(splash){
-   splash.append(veil)
-   const watcher=new MutationObserver(()=>{if(!splash.isConnected){
-     watcher.disconnect()
-     if(!motion.matches&&active&&gardenVariant){
-       b.append(veil)
-       veil.classList.add('gd-leave')
-       setTimeout(()=>veil.remove(),520)
-     }else veil.remove()
-   }})
-   watcher.observe(b,{childList:true,subtree:true})
-   setTimeout(()=>{watcher.disconnect();veil.remove()},12000)
- }else if(!motion.matches){
-   b.append(veil)
-   veil.classList.add('gd-fast')
-   setTimeout(()=>veil.remove(),1100)
- }
+ if(pu.custom_css_enabled===false||!$('#loader.splash-screen'))return
+ if($('#custom-style')?.textContent.includes('/* gd-splash-v1 */')||$('#gd-boot-style'))return
+ // First refresh after upgrading: the native style was already read from disk.
+ const fallback=document.createElement('style')
+ fallback.id='gd-boot-style';fallback.textContent=css
+ document.head.append(fallback)
+ $('#loader.splash-screen')?.closest('dialog')?.addEventListener('close',()=>fallback.remove(),{once:true})
 }
 // Only compact summaries cross the worker boundary. No chat bodies in persistent storage.
 function gardenDigest(data){
@@ -2055,7 +2077,7 @@ function nativeColors(variant){
 function syncNativeColors(c,variant,initial){
  const pu=c.powerUserSettings,marker=pu.custom_css?.trim()
  // Do not overwrite custom CSS or presets edited outside Garden.
- if(marker&&marker!=='/* garden-ui:'+variant+' */')return
+ if(marker&&marker!=='/* garden-ui:'+variant+' */'&&marker!==gardenSplashCSS(variant))return
  const settings=c.extensionSettings
  if(initial&&settings?.gardenUiPaletteVersion===1)return
  const colors=nativeColors(variant),root=document.documentElement.style
@@ -2072,7 +2094,7 @@ function syncNativeColors(c,variant,initial){
  channels.forEach((v,i)=>root.setProperty('--SmartThemeCheckboxBgColor'+'RGBA'[i],v))
  $('meta[name="theme-color"]')?.setAttribute('content',colors.blur_tint_color)
  if(settings&&settings.gardenUiPaletteVersion!==1){settings.gardenUiPaletteVersion=1;changed=true}
- if(changed)c.saveSettingsDebounced?.()
+ return changed
 }
 // Use the native importer so the current tab and the server both know the presets.
 function gardenThemes(){
@@ -2088,14 +2110,18 @@ function gardenThemes(){
      gardenVariant=null
      if(active||b.classList.contains('gd-native'))mode(false)
      b.classList.remove('gd-native','gd-night')
-     b.querySelectorAll('.gd-bloom').forEach(el=>el.remove())
+     $('#gd-boot-style')?.remove()
      return
    }
    const changed=prefs!==profiles[next].prefs
    gardenVariant=next
    // Let ST's own theme change handler finish before updating legacy marker-only presets.
    queueMicrotask(()=>{
-     if(gardenVariant===next&&pu.theme===name&&!installing)syncNativeColors(c,next,initial)
+     if(gardenVariant!==next||pu.theme!==name||installing)return
+     const paletteChanged=syncNativeColors(c,next,initial)
+     const previousCSS=pu.custom_css
+     installGardenSplash(c,next)
+     if(paletteChanged||previousCSS!==pu.custom_css)c.saveSettingsDebounced?.()
    })
    ;({prefs,defaults}=profiles[next])
    b.classList.toggle('gd-night',next==='night')
@@ -2120,7 +2146,7 @@ function gardenThemes(){
  async function add(key){
    const name=names[key],input=$('#ui_preset_import_file')
    if(has(name))return
-   const theme={name,...nativeColors(key),custom_css:'/* garden-ui:'+key+' */'}
+   const theme={name,...nativeColors(key),custom_css:gardenSplashCSS(key)}
    const json=JSON.stringify(theme)
    if(input&&typeof DataTransfer==='function'){
      const dt=new DataTransfer()
@@ -2206,7 +2232,6 @@ if(!demo){
  gardenDrawers()
  gardenThemes()
  gardenAvatars()
- if(active)gardenEntrance()
  const yieldUI=()=>window.scheduler?.yield?.()||new Promise(resolve=>setTimeout(resolve,0))
  ;(async()=>{await yieldUI();gardenLibrary();await yieldUI();gardenPerformance()})()
 }
