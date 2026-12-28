@@ -2,8 +2,8 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
-const settingsEvent='gd-pref-change',limits={width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
+const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,roleSize:0,personaSize:0,bookTitle:'THE GARDEN OF ALL THINGS',plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const settingsEvent='gd-pref-change',limits={roleSize:[10,36],personaSize:[10,36],width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
 for(const variant of ['day','night']){
  const defaults={...basePrefs}
@@ -15,7 +15,9 @@ for(const variant of ['day','night']){
    const saved=JSON.parse(localStorage.getItem(key))||{...old,wall:localStorage.getItem('garden-ui:wallpaper')==='1',...(variant==='night'?{cn:old.nightcn,en:old.nighten}:{})}
    for(const k of Object.keys(defaults)){
      const v=saved[k]
-     if(limits[k]){
+     if(k==='bookTitle'){
+       if(typeof v==='string'&&v.trim())prefs[k]=v.trim().slice(0,60)
+     }else if(limits[k]){
        if(Number.isInteger(v)&&v>=limits[k][0]&&v<=limits[k][1])prefs[k]=v
      }else if(typeof defaults[k]==='boolean'?typeof v==='boolean':k==='quality'?['fine','balanced','light'].includes(v):typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))prefs[k]=v
    }
@@ -24,7 +26,11 @@ for(const variant of ['day','night']){
 }
 let {prefs,defaults}=profiles.day
 function typeset(){
- for(const [key,unit] of [['width','vw'],['size','px'],['spacing','']]){
+ b.classList.toggle('gd-role-size',!!prefs.roleSize)
+ b.classList.toggle('gd-persona-size',!!prefs.personaSize)
+ const book=$('#gd-home')
+ if(book&&book.textContent!==prefs.bookTitle)book.textContent=prefs.bookTitle
+ for(const [key,unit] of [['width','vw'],['size','px'],['roleSize','px'],['personaSize','px'],['spacing','']]){
    const prop=key==='width'?'--gdwidth':'--gd-text-'+key
    if(!prefs[key]||!b.classList.contains('gd-on'))b.style.removeProperty(prop)
    else b.style.setProperty(prop,(key==='spacing'?prefs[key]/100:prefs[key])+unit)
@@ -238,9 +244,9 @@ function preferences(){
  option('softFields','轻色搜索与下拉框','checkbox','淡底细线标记可选区域，关闭后恢复原样。')
  option('menuIcons','输入栏菜单图标','checkbox','显示聊天菜单和魔法棒菜单中的图标。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
- const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,spacing:198})
+ const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,roleSize:18,personaSize:18,spacing:198})
  const automatic=autoValues()
- for(const [key,name,unit] of [['width','正文宽度','%'],['size','正文字号',' px'],['spacing','行间距',' 倍']]){
+ for(const [key,name,unit] of [['width','正文宽度','%'],['size','正文字号',' px'],['roleSize','角色名字字号',' px'],['personaSize','人设名字字号',' px'],['spacing','行间距',' 倍']]){
    const field=document.createElement('label'),slider=document.createElement('input'),out=document.createElement('output')
    field.className='gd-slider';slider.type='range';slider.dataset.pref=key
    slider.min=limits[key][0];slider.max=limits[key][1];slider.value=prefs[key]||automatic[key]
@@ -257,7 +263,7 @@ function preferences(){
  option('ink','普通文字','color');option('quote','引号文字','color')
  row('恢复正文默认值','↺',()=>{
    const pos=panel.scrollTop
-   for(const k of ['width','size','spacing','ink','quote'])commitPref(k,defaults[k])
+   for(const k of ['width','size','roleSize','personaSize','spacing','ink','quote'])commitPref(k,defaults[k])
    preferences();panel.querySelectorAll('.gd-section-link')[1]?.click();panel.scrollTop=pos
  })
  host.insertAdjacentHTML('beforeend','<div class="gd-band">消息页眉</div>')
@@ -268,6 +274,10 @@ function preferences(){
  host.insertAdjacentHTML('beforeend','<div class="gd-band">阅读背景</div>')
  readingStyle()
  host.insertAdjacentHTML('beforeend','<div class="gd-band">标题颜色</div>')
+ const title=option('bookTitle','左上角书名','text','最多 60 个字符，清空后恢复默认书名。')
+ title.maxLength=60;title.placeholder=defaults.bookTitle
+ title.onchange=()=>{title.value=title.value.trim()||defaults.bookTitle;commitPref('bookTitle',title.value)}
+ title.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();title.blur()}}
  const cn=option('cn','中文标题','color'),en=option('en','英文标题','color')
  row('恢复标题原色','↺',()=>{for(const input of [cn,en]){const k=input.dataset.pref;input.value=defaults[k];commitPref(k,defaults[k])}})
  host.insertAdjacentHTML('beforeend','<div class="gd-band">性能管理</div>')
@@ -349,7 +359,7 @@ function gardenTabIcon(enabled){
  const old=document.querySelector('link[rel~="icon"]')
  const link=old||document.createElement('link')
  const before=['href','type','sizes'].map(k=>[k,link.getAttribute(k)])
- const url=new URL('./garden-g.svg?v=186',import.meta.url).href
+ const url=new URL('./garden-ss.svg?v=187',import.meta.url).href
  if(!old)link.rel='icon'
  link.type='image/svg+xml';link.sizes='any';link.href=url
  if(!old)document.head.append(link)
@@ -1376,19 +1386,54 @@ function gardenPainter(scope=self){
    if(d.run&&pen)frame()
  }
 }
-async function gardenRead(response,max){
+async function gardenRead(response,max,keep=max){
  if(!response.ok||Number(response.headers.get('content-length'))>max){await response.body?.cancel();return}
  const reader=response.body?.getReader()
  if(!reader)return
- const pieces=[];let size=0
+ const pieces=[];let size=0,retained=0
  for(;;){
    const {value,done}=await reader.read()
    if(done)break
    size+=value.byteLength
    if(size>max){await reader.cancel();return}
-   pieces.push(value)
+   pieces.push(value);retained+=value.byteLength
+   while(retained>keep){
+     const excess=retained-keep
+     if(pieces[0].byteLength>excess){pieces[0]=pieces[0].subarray(excess);retained=keep}
+     else retained-=pieces.shift().byteLength
+   }
  }
  return new Blob(pieces)
+}
+// ST returns a JSON array, not a paginated endpoint. Walk back through a bounded
+// suffix, skipping escaped quotes and nested objects. Only decode whole rows.
+async function gardenTail(blob,signal){
+ const bytes=new Uint8Array(await blob.slice(-2097152).arrayBuffer())
+ const rows=[],decode=new TextDecoder()
+ let end=0,depth=0,quoted=false
+ for(let i=bytes.length-1;i>=0&&rows.length<48;i--){
+   if((i&65535)===0){
+     if(signal.aborted)return
+     await new Promise(resolve=>setTimeout(resolve,0))
+   }
+   const c=bytes[i]
+   if(c===34){
+     let j=i-1
+     while(j>=0&&bytes[j]===92)j--
+     if((i-j)%2===1)quoted=!quoted
+     continue
+   }
+   if(quoted)continue
+   if(c===125){if(depth++===0)end=i+1}
+   else if(c===123&&--depth===0){
+     if(signal.aborted)return
+     const row=JSON.parse(decode.decode(bytes.subarray(i,end)))
+     if(typeof row?.mes==='string')rows.push({length:(row.is_user?-1:1)*row.mes.length,send_date:row.send_date})
+   }
+ }
+ if(!rows.length||signal.aborted)return
+ rows.reverse()
+ return {bars:rows.map(r=>r.length),count:rows.length,tail:true,last:rows.at(-1).send_date}
 }
 function gardenLibrary(){
  const chat=$('#chat')
@@ -1417,6 +1462,23 @@ function gardenLibrary(){
  const get=(e,s)=>e.querySelector(s)?.textContent.trim()||''
  const trim=s=>String(s||'').slice(0,800).replace(/<[^>]*>|\[The (?:message|chat) is empty\]/gi,'').replace(/\s+/g,' ').trim()
  const nativeActions={pin:'.pinChat',rename:'.renameChat',delete:'.deleteChat'}
+ // Keep only numeric lengths, never message content, for large open chats.
+ const recentLengths=new Map()
+ const summaryKey=(group,avatar,file)=>JSON.stringify([group?'group':avatar,file])
+ function snapshotLengths(){
+   const c=ctx(),file=c.getCurrentChatId?.()||c.chatId,avatar=c.characters?.[c.characterId]?.avatar
+   if(!active||!file||(!c.groupId&&!avatar)||!Array.isArray(c.chat))return
+   const key=summaryKey(c.groupId,avatar,file),rows=c.chat.slice(-48)
+   const bars=rows.filter(r=>typeof r?.mes==='string').map(r=>(r.is_user?-1:1)*r.mes.length)
+   recentLengths.delete(key)
+   if(bars.length)recentLengths.set(key,{bars,count:bars.length,tail:true})
+   if(recentLengths.size>40)recentLengths.delete(recentLengths.keys().next().value)
+ }
+ const events=ctx().eventTypes||{}
+ for(const event of ['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED','GENERATION_ENDED']){
+   if(events[event])ctx().eventSource?.on?.(events[event],snapshotLengths)
+ }
+ snapshotLengths()
  const cache=new Map(),warmed=new Set(),checks=new Set(),expanded=new Set()
  let photoId=0,root,original=false,selected,items=[],batch=false,review=false,request,warmTimer,previewTimer,photoTimer,flight,worker,serial=0,painting=false,cover='',imageRequest,frame=0,unavailable=false
  const visible=()=>!home.hidden&&!document.hidden&&panel.inert&&active&&!document.querySelector('dialog[open]')
@@ -1562,9 +1624,12 @@ function gardenLibrary(){
    const id=serial
    if(cache.has(item.stamp)){apply(item,cache.get(item.stamp));return}
    if(!item.file||(!item.avatar&&!item.groupChat))return wave(null,'暂无存档详情')
+   const tailOnly=(!worker&&item.bytes>245760)||item.bytes>(low?1:3)*1048576
+   const key=summaryKey(item.groupChat,item.avatar,item.file)
+   const remembered=recentLengths.get(key)
+   if((tailOnly||save())&&remembered)return apply(item,remembered)
    if(save())return wave(null,'省流模式 · 已略过消息长度')
-   if(!Number.isFinite(item.bytes))return wave(null,'存档大小未知 · 已略过预览')
-   if((!worker&&item.bytes>245760)||item.bytes>(low?1:3)*1048576)return wave(null,'长存档 · 已略过长度图')
+   if(!Number.isFinite(item.bytes)||item.bytes>4*1048576)return wave(null,'打开聊天后可查看最近消息长度')
    const unavailable=()=>{if(id===serial&&item===selected)wave(null,'暂无法读取消息长度')}
    previewTimer=setTimeout(async()=>{
      if(!visible()||id!==serial)return
@@ -1573,22 +1638,28 @@ function gardenLibrary(){
      try{
        const body=item.groupChat?{id:item.file}:{avatar_url:item.avatar,file_name:item.file,ch_name:item.name}
        const res=await fetch(item.groupChat?'/api/chats/group/get':'/api/chats/get',{body:JSON.stringify(body),method:'POST',headers:ctx().getRequestHeaders(),signal,priority:'low'})
-       const blob=await gardenRead(res,(low?1.25:3.5)*1048576)
+       const blob=await gardenRead(res,4718592,tailOnly?2097152:4718592)
        if(!blob||id!==serial)return unavailable()
+       if(tailOnly||blob.size>(worker?(low?1.25:3.5)*1048576:262144)){
+         const info=await gardenTail(blob,signal)
+         if(!visible()||id!==serial||signal.aborted)return
+         if(info)apply(item,info);else unavailable()
+         return
+       }
        const buf=await blob.arrayBuffer()
        if(!visible()||id!==serial)return
        if(worker)worker.postMessage({kind:'summary',id,body:buf},[buf])
        else if(buf.byteLength<=262144){const info=gardenDigest(buf);if(info)apply(item,info);else unavailable()}
        else unavailable()
      }catch{unavailable()}
-   },low?680:420)
+   },tailOnly?950:low?680:420)
  }
- function wave(bars,note='',count=bars?.length){
+ function wave(bars,note='',count=bars?.length,tail=false){
    const el=q('.gd-wave');el.replaceChildren()
-   const label=bars?.length===1?(bars[0]<0?'你':'角色')+' · 1 条消息 · '+Math.abs(bars[0]).toLocaleString('zh-CN')+' 字符':note
+   const label=note
    el.hidden=!bars?.length&&!label
    el.classList.toggle('gd-wave-note',!!label)
-   el.title=label||'消息长度 · 玫瑰色为你，金色为角色，柱越高文字越长'+(count>bars?.length?'（分段取最长消息）':'')
+   el.title=label||(tail?'最近 '+count+' 条 · ':'')+'消息长度 · 玫瑰色为你，金色为角色，柱越高文字越长'+(count>bars?.length?'（分段取最长消息）':'')
    el.setAttribute('aria-label',el.title)
    if(label){el.textContent=label;return}
    if(!bars?.length)return
@@ -1596,6 +1667,7 @@ function gardenLibrary(){
    const frag=document.createDocumentFragment()
    for(const v of bars){
      const bar=document.createElement('i')
+     bar.title=(v<0?'你':'角色')+' · '+Math.abs(v).toLocaleString('zh-CN')+' 字符'
      bar.style.height=(5+88*Math.sqrt(Math.abs(v)/high))+'%'
      if(v<0)bar.className='gd-you'
      frag.append(bar)
@@ -1615,7 +1687,7 @@ function gardenLibrary(){
    meta[1].textContent=when;meta[2].textContent=shortDate(start)
    meta[3].textContent=item.file||'—';meta[3].title=item.file||''
    q('.gd-sub').textContent=[item.floor==null?'':'第 '+item.floor+' 楼',when].filter(Boolean).join('　·　')
-   wave(info?.bars,info&&!info.bars?.length?'暂无消息':'',info?.count)
+   wave(info?.bars,info&&!info.bars?.length?'暂无消息':'',info?.count,info?.tail)
    excerpt[0].textContent=info?.you?info.name||'我':''
    excerpt[1].textContent=trim(info?.you).slice(0,96)
    excerpt[2].textContent=item.name
