@@ -1,4 +1,4 @@
-# 花园UI 0.19.1
+# 花园UI 0.20.0
 
 SillyTavern 米杏与夜庭绿双主题界面扩展。打开「扩展 → 安装扩展」，粘贴以下地址，已安装用户直接检查更新并刷新页面。
 
@@ -7,6 +7,36 @@ https://github.com/YuShi525/Garden-UI.git
 ```
 
 如果手动装过旧版 Garden，请先禁用旧版，避免重复加载。
+
+## 0.20.0 · SILLY TAVERN
+
+浅色和深色共用同一张启动页。扩展优先准备加载样式，首页、性能管理和头像检查等到酒馆初始化完成再分批启动。个性化 → 界面与控件 → ST 标签页图标，关闭可切回 SS。主题名称在花园菜单里简写为「昼」「夜」，保留原预设标识和个人书名。
+
+### 安卓部署的可选启动样式
+
+要从第一帧替换原版启动画面，请在部署酒馆的设备上操作。更新扩展后，从本扩展目录找到 `splash/user.css`，第一行应含 `ST wordmark startup v2 - begin`。酒馆默认数据目录下的目标文件是 `data/_css/user.css`，自定义数据目录请用实际路径。先备份目标文件，再把整段 CSS 另起一行追加到末尾，保留原内容。找不到目标文件时可在确认数据目录后创建。不要把旧主题的启动样式和这一段叠加。保存后刷新页面。
+
+全局 CSS 会影响同一实例所有账户、所有主题的启动页。切换主题或卸载扩展不会自动删除这段 CSS。需要移除时只删除两个 ST wordmark startup v2 标记之间的内容和标记本身。未安装独立样式时，扩展只能从酒馆读取用户设置之后接管。
+
+在 Termux 中进入含 `server.js` 和 `data` 的酒馆根目录后，使用默认数据目录的用户也可运行下面的命令。
+
+```sh
+(
+set -e
+test -f server.js && test -d data || { echo "请先进入酒馆根目录"; exit 1; }
+src=$(find data public/scripts/extensions -type f -path '*/splash/user.css' -exec grep -lF 'ST wordmark startup v2 - begin' {} \; | head -n 1)
+test -n "$src" || { echo "没找到启动样式，请确认扩展已更新"; exit 1; }
+dst=data/_css/user.css
+mkdir -p data/_css
+if [ -f "$dst" ]; then
+  if grep -qF 'ST wordmark startup v2 - begin' "$dst"; then echo "已安装"; exit 0; fi
+  cp "$dst" "$dst.bak-$(date +%Y%m%d-%H%M%S)"
+fi
+printf '\n' >> "$dst"
+cat "$src" >> "$dst"
+echo "安装成功"
+)
+```
 
 ## 0.19.1 · 启动花印
 

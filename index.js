@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,roleSize:0,personaSize:0,bookTitle:'THE GARDEN OF ALL THINGS',plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,roleSize:0,personaSize:0,bookTitle:'SILLY TAVERN',stIcon:true,plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={roleSize:[10,36],personaSize:[10,36],width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
 for(const variant of ['day','night']){
@@ -16,7 +16,7 @@ for(const variant of ['day','night']){
    for(const k of Object.keys(defaults)){
      const v=saved[k]
      if(k==='bookTitle'){
-       if(typeof v==='string'&&v.trim())prefs[k]=v.trim().slice(0,60)
+       if(typeof v==='string'&&v.trim()&&v.trim()!=='THE GARDEN OF ALL THINGS')prefs[k]=v.trim().slice(0,60)
      }else if(limits[k]){
        if(Number.isInteger(v)&&v>=limits[k][0]&&v<=limits[k][1])prefs[k]=v
      }else if(typeof defaults[k]==='boolean'?typeof v==='boolean':k==='quality'?['fine','balanced','light'].includes(v):typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))prefs[k]=v
@@ -182,6 +182,7 @@ function palette(){
 palette()
 function commitPref(k,v){
  prefs[k]=v;palette()
+ if(k==='stIcon')gardenTabIcon(active)
  try{localStorage.setItem(profiles[gardenVariant||'day'].key,JSON.stringify(prefs))}catch{}
  if(['quality','first','offscreen','rotate','release','scripts'].includes(k))b.dispatchEvent(new CustomEvent(settingsEvent,{detail:k}))
 }
@@ -237,11 +238,12 @@ function preferences(){
  }
  panel.querySelector('.gd-cap').lastChild.textContent='PERSONALIZATION'
  panel.querySelector('.gd-band').textContent='个性化'
- host.insertAdjacentHTML('beforeend','<p class="gd-note">正在编辑 · 花园·'+(gardenVariant==='night'?'夜':'昼')+'</p>')
+ host.insertAdjacentHTML('beforeend','<p class="gd-note">正在编辑 · '+(gardenVariant==='night'?'夜':'昼')+'</p>')
  option('wideHeader','设置页通栏纹理','checkbox','开启后，设置首页的中英文标题共用一张底图，顶部保留窄边。')
  option('widePages','子页通栏纹理','checkbox','同步应用到十个设置子页，独立于设置首页。')
  option('plainActions','简约文字操作栏','checkbox','操作按钮与加号去掉底框，关闭后恢复原样。')
  option('softFields','轻色搜索与下拉框','checkbox','淡底细线标记可选区域，关闭后恢复原样。')
+ option('stIcon','ST 标签页图标','checkbox','开启使用 ST，关闭切回原来的 SS。')
  option('menuIcons','输入栏菜单图标','checkbox','显示聊天菜单和魔法棒菜单中的图标。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
  const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,roleSize:18,personaSize:18,spacing:198})
@@ -268,7 +270,7 @@ function preferences(){
  })
  host.insertAdjacentHTML('beforeend','<div class="gd-band">消息页眉</div>')
  option('chatTitle','聊天顶部角色标题')
- option('pageHead','花园消息排版','checkbox','点击分隔线的小花查看楼层、生成耗时和本条 Token 数，再点收起。仅显示已记录的数据。')
+ option('pageHead','消息排版','checkbox','点击分隔线的小花查看楼层、生成耗时和本条 Token 数，再点收起。仅显示已记录的数据。')
  option('midFace','头像居中','checkbox','关闭后头像靠左。')
  option('midName','人名居中','checkbox','关闭后人名靠左。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">阅读背景</div>')
@@ -319,7 +321,7 @@ function preferences(){
 const icons=['M3 6h5m4 0h9M3 12h12m4 0h2M3 18h3m4 0h11M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0','M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3','M2 8V5h11v3M7.5 5v14m-3 0h6M15 11h7m-7 4h7m-7 4h7','M2 4q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 5v15','M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 20q0-7 8-7t8 7z','M2 4h20v16H2zM2 17l7-7 6 6 3-3 4 4M18 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0','M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10','M9 5H2v16h20V5h-7M10 2h4v5h-4zM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 18q4-6 8 0','M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20q0-6 7-6t7 6zM16 5a3 3 0 1 1 0 6m1 3q6 0 6 6h-5']
 const names='参数 接口 格式 世界书 用户 背景 扩展 人设 角色'.split(' '),refs=['#leftNavDrawerIcon','#API-status-top','.drawer-icon.fa-font','#WIDrawerIcon','.drawer-icon.fa-user-cog','.drawer-icon.fa-panorama','.drawer-icon.fa-cubes','.drawer-icon.fa-face-smile','#rightNavDrawerIcon']
 const svg=p=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="'+p+'"/></svg>'
-b.insertAdjacentHTML('beforeend',`<div id="gd-paper"></div><header id="gd-bar"><div id="gd-home">THE GARDEN OF ALL THINGS</div><span></span><small></small><button id="gd-toggle" aria-label="设置" aria-expanded="false">☰</button></header><aside id="gd-panel" inert aria-label="花园设置"></aside><button id="gd-return">⚘ 返回花园</button>`)
+b.insertAdjacentHTML('beforeend',`<div id="gd-paper"></div><header id="gd-bar"><div id="gd-home">SILLY TAVERN</div><span></span><small></small><button id="gd-toggle" aria-label="设置" aria-expanded="false">☰</button></header><aside id="gd-panel" inert aria-label="设置"></aside><button id="gd-return">返回</button>`)
 const panel=$('#gd-panel'),toggle=$('#gd-toggle'),input=$('#send_textarea')
 let page=-1,active=true
 if(!demo)$('#sheld')?.insertAdjacentHTML('afterbegin','<div id="gd-title" hidden></div>')
@@ -355,11 +357,12 @@ function fitGarden(on){
 let restoreGardenIcon,restoreGardenPrompt
 function gardenTabIcon(enabled){
  if(!enabled){restoreGardenIcon?.();restoreGardenIcon=null;return}
- if(restoreGardenIcon)return
+ const url=new URL(prefs.stIcon?'./tab-st.svg?v=200':'./garden-ss.svg?v=188',import.meta.url).href
+ if(restoreGardenIcon?.url===url)return
+ restoreGardenIcon?.()
  const old=document.querySelector('link[rel~="icon"]')
  const link=old||document.createElement('link')
  const before=['href','type','sizes'].map(k=>[k,link.getAttribute(k)])
- const url=new URL('./garden-ss.svg?v=188',import.meta.url).href
  if(!old)link.rel='icon'
  link.type='image/svg+xml';link.sizes='any';link.href=url
  if(!old)document.head.append(link)
@@ -368,6 +371,7 @@ function gardenTabIcon(enabled){
    if(!old){link.remove();return}
    for(const [k,v] of before)if(v===null)link.removeAttribute(k);else link.setAttribute(k,v)
  }
+ restoreGardenIcon.url=url
 }
 function gardenPrompt(enabled){
  if(!enabled){restoreGardenPrompt?.();restoreGardenPrompt=null;return}
@@ -401,6 +405,9 @@ const ids=['left-nav-panel','rm_api_block','AdvancedFormatting','WorldInfo','use
 let current=null
 // A short-lived picker for plain selects. Leave Select2 and multiple selects intact.
 let dismissPicker
+function themeLabel(name){
+ return name==='花园·昼'?'昼':name==='花园·夜'?'夜':name
+}
 function gardenPicker(select,anchor=select){
  dismissPicker?.()
  const box=document.createElement('div'),search=document.createElement('input'),list=document.createElement('div')
@@ -426,7 +433,7 @@ function gardenPicker(select,anchor=select){
    list.replaceChildren();rows=[];cursor=-1
    const frag=document.createDocumentFragment()
    for(const o of choices){
-     const label=o.label||o.text||'未选择',group=o.closest('optgroup')
+     const label=select.id==='themes'?themeLabel(o.label||o.text||o.value):(o.label||o.text||'未选择'),group=o.closest('optgroup')
      if(value&&!(label+' '+(group?.label||'')).toLocaleLowerCase().includes(value))continue
      const row=document.createElement('button')
      row.type='button';row.tabIndex=-1;row.id='gd-choice-'+o.index;row.setAttribute('role','option')
@@ -986,7 +993,7 @@ function userToolbar(el,signal){
    theme.type='button';theme.className='gd-section-link'
    theme.setAttribute('aria-haspopup','listbox')
    theme.append('UI 主题',value)
-   const sync=()=>{value.textContent=menu.selectedOptions[0]?.label||menu.value||'选择主题'}
+   const sync=()=>{value.textContent=themeLabel(menu.selectedOptions[0]?.label||menu.value||'选择主题')}
    sync()
    theme.onclick=()=>gardenPicker(menu,theme)
    menu.addEventListener('change',sync,{signal})
@@ -1211,7 +1218,7 @@ function native(i){
  panel.querySelector('button').onclick=()=>show(-1)
  if(i===5){
   const btn=document.createElement('button')
-  const refresh=()=>{btn.textContent=b.classList.contains('gd-wall')?'恢复花园底图':'显示酒馆背景'}
+  const refresh=()=>{btn.textContent=b.classList.contains('gd-wall')?'恢复默认底图':'显示酒馆背景'}
   btn.onclick=()=>{wallpaper(!b.classList.contains('gd-wall'));refresh()}
   refresh();panel.querySelector('.gd-band').append(btn)
  }
@@ -1227,11 +1234,11 @@ function native(i){
  panel.scrollTop=0
 }
 document.addEventListener('click',e=>{
- if(current?.el.id==="Backgrounds"&&e.target.closest(".bg_example")&&!e.target.closest(".bg_button,.menu_button")){wallpaper(true);const btn=panel.querySelector(".gd-band button");if(btn)btn.textContent="恢复花园底图"}
+ if(current?.el.id==="Backgrounds"&&e.target.closest(".bg_example")&&!e.target.closest(".bg_button,.menu_button")){wallpaper(true);const btn=panel.querySelector(".gd-band button");if(btn)btn.textContent="恢复默认底图"}
 })
 if(demo||!window.SillyTavern?.getContext?.()?.powerUserSettings||!$('#themes'))mode(true)
 else active=false
-const samples=[['均衡','创意','精确'],[],['默认','小说','对话'],['当前世界书','无'],['跟随系统','简体中文'],['花园','素纸'],['已启用','已停用'],['洛宁','访客'],['旁白','索朗日']]
+const samples=[['均衡','创意','精确'],[],['默认','小说','对话'],['当前世界书','无'],['跟随系统','简体中文'],['默认','素纸'],['已启用','已停用'],['洛宁','访客'],['旁白','索朗日']]
 const api=[['连接配置','',['默认配置','写作配置']],['API 类型','#main_api',['聊天补全','文本补全']],['来源','#chat_completion_source',['OpenAI','自定义']],['API 密钥','',['••••••••']],['模型','#model_openai_select',['gpt-4o','gpt-4o-mini']]]
 let status='演示模式'
 function row(label,value,fn){
@@ -1243,7 +1250,7 @@ function row(label,value,fn){
 function show(i){
  detach()
  page=i;panel.inert=false;toggle.textContent='×';toggle.setAttribute('aria-expanded','true')
- panel.innerHTML=`<section><div class="gd-cap">${i<0?'SETTINGS':'<button aria-label="返回">‹</button>'+(i===1?'API CONNECTIONS':'GARDEN')}</div><div class="gd-band">${i<0?'设置':i===1?'API 配置':names[i]}</div></section>`
+ panel.innerHTML=`<section><div class="gd-cap">${i<0?'SETTINGS':'<button aria-label="返回">‹</button>'+(i===1?'API CONNECTIONS':'SETTINGS')}</div><div class="gd-band">${i<0?'设置':i===1?'API 配置':names[i]}</div></section>`
  if(i<0){
  names.forEach((n,k)=>{const r=row(n,'›',()=>demo?show(k):native(k));r.insertAdjacentHTML('afterbegin',svg(icons[k]))})
  panel.firstChild.classList.add('gd-root-menu')
@@ -1300,50 +1307,71 @@ if(demo){
 // ST loads custom CSS before extensions. Paint only the native startup overlay;
 // its own opacity transition and cleanup remain in charge of the handoff.
 function gardenSplashCSS(variant){
- const night=variant==='night'
- const ink=night?'#efd59f':'#782337',paper=night?'#1c291d':'#f4eade',light=night?'#273b2a':'#fff8ef'
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -64 128 128" fill="none" stroke="'+ink+'" stroke-width="1.25"><circle r="58" opacity=".35"/><circle r="62" stroke-dasharray="1 5" opacity=".55"/>'+Array.from({length:8},(_,i)=>'<g transform="rotate('+i*45+')"><path d="M0 -6 C-23 -23 -5 -35 0 -35 C5 -35 23 -23 0 -6Z"/><path d="M0 -6 Q-3 -16 0 -26" stroke="#b68c52"/></g>').join('')+'<circle r="5" fill="#b68c52"/></svg>'
- const loader='#loader.splash-screen'
  return `/* garden-ui:${variant} */
-/* gd-splash-v1 */
-dialog.popup:has(${loader})::backdrop{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-${loader}{
- position:fixed!important;inset:0!important;width:100%!important;height:100%!important;
- display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:22px!important;
- background:radial-gradient(ellipse at 50% 44%,${light},${paper} 72%)!important;
- color:${ink}!important;text-shadow:none!important;filter:none!important;
- transition-property:opacity!important;transition-duration:var(--animation-duration-2x,180ms)!important
+/* ST wordmark startup v2 - begin */
+html body > #preloader{
+ position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;
+ background:#e9e6df!important;color:#191815!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ opacity:1;transition:opacity .18s ease-out
 }
-${loader}>.splash-logo,${loader}>#load-spinner,${loader}>.splash-message{
- position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;
- clip-path:inset(50%)!important;margin:0!important
+html body > #preloader::before,html body > #preloader::after{
+ position:absolute;left:50%;top:50%;pointer-events:none
 }
-${loader}::before{
- content:"";width:min(124px,30vh,38vw);aspect-ratio:1;
- background:center/contain no-repeat url("data:image/svg+xml,${encodeURIComponent(svg)}")
+html body > #preloader::before{
+ content:"SILLY TAVERN";white-space:nowrap;
+ font:700 clamp(18px,5.4vw,32px)/1.25 Georgia,"Times New Roman","Noto Serif",serif;
+ letter-spacing:.135em;padding-left:.135em;text-shadow:none;
+ transform:translate(-50%,-50%)
 }
-${loader}::after{
- content:"花 园";font:normal 22px/1.5 "Songti SC",SimSun,serif;letter-spacing:.16em;padding-left:.16em
+html body > #preloader::after{
+ content:"";width:clamp(68px,23vw,124px);height:1px;margin-top:clamp(23px,6vw,32px);
+ background:linear-gradient(90deg,transparent,#88745a,transparent);
+ transform:translateX(-50%);transform-origin:left center
 }
-@keyframes gdPetalArrival{from{transform:rotate(-12deg) scale(.94);opacity:.72}to{transform:rotate(0);opacity:1}}
+@keyframes stWordmarkPulse{
+ from{transform:translateX(-32%) scaleX(.64);opacity:.42}
+ to{transform:translateX(-50%) scaleX(1);opacity:1}
+}
 @media(prefers-reduced-motion:no-preference){
- ${loader}::before{animation:gdPetalArrival 1.8s ease-in-out infinite alternate}
+ html body > #preloader::after{animation:stWordmarkPulse 1.25s ease-in-out infinite alternate}
 }
+/* Keep the original loader alive so ST can dismiss it on its own schedule. */
+#preloader ~ dialog.popup:has(#loader.splash-screen)::backdrop{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+#preloader ~ dialog.popup #loader.splash-screen{
+ background:transparent!important;filter:none!important;transition-property:opacity!important
+}
+#preloader ~ dialog.popup #loader.splash-screen::before,
+#preloader ~ dialog.popup #loader.splash-screen::after{content:none!important}
+#preloader ~ dialog.popup #loader.splash-screen > :is(.splash-logo,#load-spinner,.splash-message){
+ clip-path:inset(50%)!important;opacity:0!important
+}
+body > #preloader:has(~ dialog.popup #loader.splash-screen:is([style*="opacity: 0;"],[style$="opacity: 0"])){opacity:0}
 @media(prefers-reduced-motion:reduce){
- ${loader},${loader}>#load-spinner{transition-duration:0s!important}
+ html body > #preloader{transition:none}
 }
-/* /gd-splash-v1 */`
+/* ST wordmark startup v2 - end */`
+}
+// Only migrate unmodified 0.19.1 generated CSS. Never replace hand-edited blocks.
+function managedSplash(text,variant){
+ if(!text||text==='/* garden-ui:'+variant+' */'||text===gardenSplashCSS(variant))return true
+ if(!text.includes('/* gd-splash-v1 */'))return false
+ let sum=0
+ for(const ch of text)sum=(Math.imul(31,sum)+ch.charCodeAt(0))|0
+ return variant==='day'?text.length===3841&&sum===-965524237:text.length===3843&&sum===-582949530
 }
 function installGardenSplash(c,variant){
  const pu=c.powerUserSettings,css=gardenSplashCSS(variant),prior=pu.custom_css||''
  // Upgrade only our own presets. Preserve hand-edited CSS and the native off switch.
- if(prior.trim()==='/* garden-ui:'+variant+' */'||!prior.trim()){
+ if(prior.trim()!==css&&managedSplash(prior.trim(),variant)){
    pu.custom_css=css
    const editor=$('#customCSS')
    if(editor&&(editor.value||'').trim()===prior.trim())editor.value=css
  }
  if(pu.custom_css_enabled===false||!$('#loader.splash-screen'))return
- if($('#custom-style')?.textContent.includes('/* gd-splash-v1 */')||$('#gd-boot-style'))return
+ if($('#custom-style')?.textContent.includes('/* ST wordmark startup v2 - begin */')||$('#gd-boot-style'))return
  // First refresh after upgrading: the native style was already read from disk.
  const fallback=document.createElement('style')
  fallback.id='gd-boot-style';fallback.textContent=css
@@ -1464,7 +1492,7 @@ function gardenLibrary(){
  const save=()=>navigator.connection?.saveData||/^(slow-)?2g$/.test(navigator.connection?.effectiveType)
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const home=document.createElement('main')
- home.id='gd-library';home.hidden=true;home.setAttribute('aria-label','花园书房')
+ home.id='gd-library';home.hidden=true;home.setAttribute('aria-label','最近记录')
  home.innerHTML=`
  <section class="gd-shelf"><header><small>RÉCENTS</small><h2>最近阅读 <span class="gd-total"></span><button data-act="batch">多选</button></h2></header>
  <div class="gd-list"></div><footer><button data-act="original">全部记录与管理　↗</button><button data-act="all" hidden>全选</button><button data-act="review" hidden>查看所选</button></footer></section>
@@ -1871,7 +1899,7 @@ function gardenLibrary(){
    if(nativeActions[key]&&item?.el.isConnected)item.el.querySelector(nativeActions[key])?.click()
  }
  const back=document.createElement('button')
- back.id='gd-back-library';back.textContent='返回花园书房'
+ back.id='gd-back-library';back.textContent='返回'
  back.onclick=()=>{original=false;syncHome()}
  $('#sheld').prepend(back)
  let x=0,y=0
@@ -2077,7 +2105,7 @@ function nativeColors(variant){
 function syncNativeColors(c,variant,initial){
  const pu=c.powerUserSettings,marker=pu.custom_css?.trim()
  // Do not overwrite custom CSS or presets edited outside Garden.
- if(marker&&marker!=='/* garden-ui:'+variant+' */'&&marker!==gardenSplashCSS(variant))return
+ if(!managedSplash(marker,variant))return
  const settings=c.extensionSettings
  if(initial&&settings?.gardenUiPaletteVersion===1)return
  const colors=nativeColors(variant),root=document.documentElement.style
@@ -2126,9 +2154,9 @@ function gardenThemes(){
    ;({prefs,defaults}=profiles[next])
    b.classList.toggle('gd-night',next==='night')
    palette()
-   if(!active){mode(true);clock()}
+   if(!active){mode(true);clock()}else gardenTabIcon(true)
    const currentTheme=current?.el.querySelector('.gd-user-tools span')
-   if(currentTheme)currentTheme.textContent=menu.selectedOptions[0]?.label||name
+   if(currentTheme)currentTheme.textContent=themeLabel(menu.selectedOptions[0]?.label||name)
    if(changed)b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'quality'}))
    if(page===9&&!panel.inert&&!current)preferences()
  }
@@ -2166,13 +2194,13 @@ function gardenThemes(){
    // Native import snapshots all current UI options. Persist just the palette and marker.
    const response=await fetch('/api/themes/save',{method:'POST',headers:c.getRequestHeaders(),body:json})
    if(!response.ok)throw Error('主题无法保存')
-   if(!has(name))window.toastr?.info('请刷新酒馆载入 '+name)
+   if(!has(name))window.toastr?.info('请刷新酒馆载入 '+themeLabel(name))
  }
  async function ensure(){
    if(started||!menu.options.length)return
    started=true;sync()
    for(const key of Object.keys(names)){
-     try{await add(key)}catch(err){console.warn('[花园UI]',err);window.toastr?.warning(names[key]+' 导入失败，请刷新重试');break}
+     try{await add(key)}catch(err){console.warn('[花园UI]',err);window.toastr?.warning(themeLabel(names[key])+' 导入失败，请刷新重试');break}
    }
  }
  if(c.eventTypes?.SETTINGS_UPDATED)c.eventSource?.on(c.eventTypes.SETTINGS_UPDATED,sync)
@@ -2231,8 +2259,20 @@ function gardenAvatars(){
 if(!demo){
  gardenDrawers()
  gardenThemes()
- gardenAvatars()
  const yieldUI=()=>window.scheduler?.yield?.()||new Promise(resolve=>setTimeout(resolve,0))
- ;(async()=>{await yieldUI();gardenLibrary();await yieldUI();gardenPerformance()})()
+ const c=window.SillyTavern?.getContext?.(),event=c?.eventTypes?.APP_INITIALIZED
+ const dialog=$('#loader.splash-screen')?.closest('dialog')
+ let started=false
+ function finishStartup(){
+   if(started)return
+   started=true
+   dialog?.removeEventListener('close',finishStartup)
+   // Do not return a promise to ST's event emitter or delay native dismissal.
+   void (async()=>{await yieldUI();gardenLibrary();await yieldUI();gardenPerformance();await yieldUI();gardenAvatars()})()
+ }
+ if(dialog&&event&&c.eventSource?.once){
+   c.eventSource.once(event,finishStartup)
+   dialog.addEventListener('close',finishStartup,{once:true})
+ }else finishStartup()
 }
 })()

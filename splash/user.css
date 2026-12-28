@@ -1,0 +1,45 @@
+/* ST wordmark startup v2 - begin */
+html body > #preloader{
+ position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;
+ background:#e9e6df!important;color:#191815!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ opacity:1;transition:opacity .18s ease-out
+}
+html body > #preloader::before,html body > #preloader::after{
+ position:absolute;left:50%;top:50%;pointer-events:none
+}
+html body > #preloader::before{
+ content:"SILLY TAVERN";white-space:nowrap;
+ font:700 clamp(18px,5.4vw,32px)/1.25 Georgia,"Times New Roman","Noto Serif",serif;
+ letter-spacing:.135em;padding-left:.135em;text-shadow:none;
+ transform:translate(-50%,-50%)
+}
+html body > #preloader::after{
+ content:"";width:clamp(68px,23vw,124px);height:1px;margin-top:clamp(23px,6vw,32px);
+ background:linear-gradient(90deg,transparent,#88745a,transparent);
+ transform:translateX(-50%);transform-origin:left center
+}
+@keyframes stWordmarkPulse{
+ from{transform:translateX(-32%) scaleX(.64);opacity:.42}
+ to{transform:translateX(-50%) scaleX(1);opacity:1}
+}
+@media(prefers-reduced-motion:no-preference){
+ html body > #preloader::after{animation:stWordmarkPulse 1.25s ease-in-out infinite alternate}
+}
+/* Keep the original loader alive so ST can dismiss it on its own schedule. */
+#preloader ~ dialog.popup:has(#loader.splash-screen)::backdrop{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+#preloader ~ dialog.popup #loader.splash-screen{
+ background:transparent!important;filter:none!important;transition-property:opacity!important
+}
+#preloader ~ dialog.popup #loader.splash-screen::before,
+#preloader ~ dialog.popup #loader.splash-screen::after{content:none!important}
+#preloader ~ dialog.popup #loader.splash-screen > :is(.splash-logo,#load-spinner,.splash-message){
+ clip-path:inset(50%)!important;opacity:0!important
+}
+body > #preloader:has(~ dialog.popup #loader.splash-screen:is([style*="opacity: 0;"],[style$="opacity: 0"])){opacity:0}
+@media(prefers-reduced-motion:reduce){
+ html body > #preloader{transition:none}
+}
+/* ST wordmark startup v2 - end */

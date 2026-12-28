@@ -1,10 +1,10 @@
 {
   "display_name": "花园UI",
-  "loading_order": 100,
+  "loading_order": 1,
   "requires": [],
   "optional": [],
   "js": "index.js",
   "css": "style.css",
   "author": "Garden",
-  "version": "0.19.1"
+  "version": "0.20.0"
 }

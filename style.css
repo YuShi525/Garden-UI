@@ -1861,8 +1861,6 @@ body.gd-on #chat>.mes>.swipeRightBlock .swipes-counter{color:var(--gd-secondary)
 body.gd-on :is(#gd-panel,.gd-sheet,#select_chat_popup,dialog.popup) :is(button,input,select,textarea):disabled{
  cursor:not-allowed
 }
-body.gd-on #preloader{background-color:var(--cream);color:var(--gd-type);backdrop-filter:none}
-body.gd-on #preloader:has(~ dialog.popup #loader.splash-screen){opacity:0}
 body.gd-on dialog.popup #loader #load-spinner{color:var(--wine);text-shadow:none}
 @media(max-width:680px){
  body.gd-on dialog.popup .extensions_info .extension_block{flex-wrap:wrap;row-gap:4px}
