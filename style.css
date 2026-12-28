@@ -1622,3 +1622,269 @@ body.gd-on #gd-bar #gd-home{max-width:42vw;min-width:0;white-space:nowrap;overfl
 body.gd-on #gd-panel .gd-pref input[data-pref="bookTitle"]{width:62%!important;min-width:0;height:36px;cursor:text;padding:0 8px;font:inherit;color:var(--wine);background:transparent;border:1px solid var(--line);border-radius:7px}
 body.gd-on.gd-role-size #chat>.mes[is_user="false"]:not([is_system="true"])>.mes_block>.ch_name .name_text{font-size:var(--gd-text-roleSize,1.13em)!important}
 body.gd-on.gd-persona-size #chat>.mes[is_user="true"]>.mes_block>.ch_name .name_text{font-size:var(--gd-text-personaSize,1.13em)!important}
+
+/* 0.19 — Garden surfaces. No changes to modal ownership, pointer routing or z-order. */
+body.gd-on{
+ --gd-ok:#486345;--gd-info:#755448;--gd-warn:#865810;--gd-danger:#982e43;
+ --gd-veil:rgba(50,32,23,.32);--gd-focus:#955863;
+}
+body.gd-on.gd-night{
+ --gd-ok:#b2d8ac;--gd-info:#e5d4ae;--gd-warn:#f1c571;--gd-danger:#f2a89b;
+ --gd-veil:rgba(4,10,6,.57);--gd-focus:#daba81
+}
+body.gd-on #gd-bar #gd-home{cursor:default;color:inherit;font-family:inherit}
+@media(min-width:1261px){body.gd-on #gd-bar #gd-home{max-width:34vw}}
+body.gd-on #send_form #send_textarea:placeholder-shown,
+body.gd-on #send_form #send_textarea::placeholder{text-align:left!important;text-indent:0!important}
+body.gd-on #send_form #send_textarea::placeholder{color:var(--gd-secondary)!important;opacity:.83}
+body.gd-on #send_form:focus-within{border-color:var(--gd-focus)!important;box-shadow:none!important}
+
+/* Toastr moves its single container into the top dialog. Keep all native timers,
+   interactive actions, progress widths and fade transitions. */
+body.gd-on #toast-container>.toast{
+ --gd-status:var(--gd-info);--gd-symbol:"i";
+ box-sizing:border-box;max-width:calc(100vw - 32px);min-height:48px;
+ padding:13px 16px 13px 48px!important;margin-bottom:9px;
+ background:var(--cream)!important;color:var(--gd-type)!important;
+ border:1px solid var(--line)!important;border-radius:13px!important;
+ box-shadow:var(--gd-elevation)!important;text-shadow:none!important;
+ font:normal 15px/1.55 var(--book);overflow-wrap:anywhere;letter-spacing:.015em
+}
+body.gd-on #toast-container>.toast-success{--gd-status:var(--gd-ok);--gd-symbol:"✓"}
+body.gd-on #toast-container>.toast-error{--gd-status:var(--gd-danger);--gd-symbol:"×"}
+body.gd-on #toast-container>.toast-warning{--gd-status:var(--gd-warn);--gd-symbol:"!"}
+body.gd-on #toast-container>.toast::before{
+ content:var(--gd-symbol);position:absolute;top:14px;left:14px;box-sizing:border-box;
+ width:21px;height:21px;border:1px solid currentColor;border-radius:50%;
+ color:var(--gd-status);font:600 15px/19px Georgia,serif;text-align:center;pointer-events:none
+}
+body.gd-on #toast-container .toast-title{font-weight:600;letter-spacing:.04em;color:var(--gd-status)}
+body.gd-on #toast-container .toast-message{color:var(--gd-type)}
+body.gd-on #toast-container .toast-message a{color:var(--gd-select)!important;text-decoration:underline;text-underline-offset:3px}
+body.gd-on #toast-container .toast .toast-close-button{
+ top:-6px;right:-7px;width:32px;height:32px;line-height:1;
+ padding:0!important;margin:0 0 -6px 4px;text-shadow:none!important;
+ background:transparent!important;border:0!important;color:var(--gd-status)!important;opacity:1
+}
+body.gd-on #toast-container .toast-progress{height:2px;background:var(--gd-status);opacity:.72}
+body.gd-on #toast-container :is(.action-loader-message,.action-loader-toast){color:var(--gd-secondary)}
+body.gd-on #toast-container :is(.fa-spinner,.fa-gear,.fa-circle-notch){color:var(--gd-status)}
+@media(max-width:520px){
+ body.gd-on #toast-container>.toast{font-size:14px;max-width:calc(100vw - 28px);padding-right:12px!important}
+}
+
+/* ST-owned secondary surfaces only. */
+body.gd-on :is(#select_chat_popup,#character_context_menu,#bulk_tag_popup,#qr--popout,.autoComplete-wrap>.autoComplete,.autoComplete-detailsWrap>.autoComplete-details,.streaming-display,.ctx-menu,.ctx-sub-menu):not(.mes_text *){
+ color-scheme:var(--gd-tone);color:var(--gd-type)!important;background-color:var(--cream)!important;
+ border:1px solid var(--line)!important;border-radius:13px!important;box-shadow:var(--gd-elevation)!important;
+ font-family:var(--book);text-shadow:none!important;scrollbar-color:var(--gd-edge-ui) transparent;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body.gd-on :is(#shadow_select_chat_popup,#bulk_tag_shadow_popup,#shadow_popup){
+ background-color:var(--gd-veil)!important;backdrop-filter:none!important
+}
+body.gd-on dialog.popup:not(.transparent_dialogue_popup,.qr--hide):not(:has(.img_enlarged_container,iframe,#loader,#qr--modalEditor))::backdrop{
+ background:var(--gd-veil);backdrop-filter:none
+}
+body.gd-on dialog.popup:not(.transparent_dialogue_popup):not(:has(.img_enlarged_container,iframe,#loader,#qr--modalEditor)) .popup-controls{
+ border-top:1px solid var(--line);padding-block-start:10px;gap:10px
+}
+body.gd-on dialog.popup .popup-controls .menu_button.popup-button-cancel,
+body.gd-on dialog.popup .popup-controls .menu_button.popup-button-ok:not(.redWarningBG){
+ border-radius:8px!important;letter-spacing:.04em;box-shadow:none!important
+}
+body.gd-on dialog.popup .popup-controls .menu_button.popup-button-cancel{
+ color:var(--gd-secondary)!important;background:transparent!important;border-color:var(--line)!important
+}
+body.gd-on dialog.popup:not(.transparent_dialogue_popup) .popup-content>.popup-input,
+body.gd-on #select_chat_popup #select_chat_search{
+ background:var(--gd-control)!important;border:1px solid var(--line)!important;
+ border-radius:8px!important;color:var(--gd-type)!important;caret-color:var(--wine);font-family:var(--book);box-shadow:none!important
+}
+body.gd-on :is(dialog.popup,.gd-sheet,#select_chat_popup,#gd-panel) :is(.menu_button,.right_menu_button,button).redWarningBG,
+body.gd-on #character_context_menu #character_context_menu_delete,
+body.gd-on #select_chat_popup .deletePastChat,
+body.gd-on .secretKeyManager .secretKeyManagerItemActions .fa-trash-can{
+ color:var(--gd-danger)!important;background-color:transparent!important;border-color:var(--gd-danger)!important
+}
+body.gd-on :is(dialog.popup,.gd-sheet,#select_chat_popup,#gd-panel) :is(.menu_button,button).redWarningBG:hover,
+body.gd-on #character_context_menu #character_context_menu_delete:hover{
+ color:var(--gd-check)!important;background-color:var(--gd-danger)!important
+}
+
+/* History, swipe selection, backup and account lists. */
+body.gd-on #select_chat_popup{padding:clamp(10px,1.4vw,20px);box-sizing:border-box}
+body.gd-on #select_chat_popup [name=selectChatPopupHeader],
+body.gd-on :is(.secretKeyManagerHeader,.dataMaidDialogHeader,#qr--popout>.qr--header){
+ border-bottom:1px solid var(--line);padding-bottom:9px;color:var(--wine)
+}
+body.gd-on #selectChatPopupHeaderText{font:normal 1.2em/1.5 var(--book);color:var(--gd-cn)}
+body.gd-on #select_chat_popup :is(.menu_button,.right_menu_button,#select_chat_cross),
+body.gd-on #bulk_tag_popup .menu_button,body.gd-on #character_context_menu button{
+ border:0!important;border-radius:6px!important;box-shadow:none!important;background:transparent!important;
+ color:var(--wine)!important;text-shadow:none!important
+}
+body.gd-on #character_context_menu button{font:normal 15px/1.5 var(--book);padding:8px 14px;text-align:left}
+body.gd-on #character_context_menu li+li{border-top:1px solid var(--line)}
+body.gd-on #select_chat_popup .select_chat_block,
+body.gd-on dialog.popup:not(.transparent_dialogue_popup) :is(.swipe_picker_block,.chatBackupsListItem,.secretKeyManagerItem,.dataMaidItem,.tag_view_item,.userAccount){
+ color:var(--gd-type);border:0;border-bottom:1px solid var(--line);background-color:transparent;
+ border-radius:0;box-shadow:none;padding-block:10px
+}
+body.gd-on #select_chat_popup .select_chat_block_filename,
+body.gd-on dialog.popup:not(.transparent_dialogue_popup) :is(.chatBackupsListItemName,.secretKeyManagerItemHeader,.tag_view_name,.dataMaidCategoryName){
+ color:var(--gd-select);overflow-wrap:anywhere
+}
+body.gd-on #select_chat_popup .select_chat_block_mes,
+body.gd-on dialog.popup:not(.transparent_dialogue_popup) :is(.chatBackupsListItemInfo,.secretKeyManagerItemSubtitle,.secretKeyManagerInfo,.secretKeyManagerItemId,.secretKeyManagerListEmpty,.dataMaidCategoryInfo,.dataMaidPlaceholder,.dataMaidHeaderInfo,.tag_view_counter){
+ color:var(--gd-secondary);text-shadow:none
+}
+body.gd-on #select_chat_popup .select_chat_block[highlight],
+body.gd-on dialog.popup:not(.transparent_dialogue_popup) :is(.swipe_picker_block[highlight],.secretKeyManagerItem.active){
+ background:var(--gd-hover)!important;box-shadow:inset 2px 0 var(--wine);border-radius:6px
+}
+body.gd-on dialog.popup:not(.transparent_dialogue_popup) :is(.dataMaidCategory,.dataMaidCategoryHeader,.dataMaidTextView,.dataMaidImageView){
+ background-color:var(--gd-control);border-color:var(--line);border-radius:8px;color:var(--gd-type)
+}
+body.gd-on #rm_print_characters_block.group_overlay_mode_select .character_select.character_selected{
+ outline:2px solid var(--gd-focus);outline-offset:-2px
+}
+
+/* Input assistance, command documentation and native extension panels. */
+body.gd-on .autoComplete-wrap:not(.mes_text *) .autoComplete>.item>*{
+ background-color:transparent;color:var(--gd-type);border-color:var(--line)
+}
+body.gd-on .autoComplete-wrap:not(.mes_text *) .autoComplete>.item:not(.not-selectable):is(.selected,:hover)>*{
+ background-color:var(--gd-hover)!important;color:var(--gd-select)
+}
+body.gd-on .autoComplete-wrap:not(.mes_text *) .autoComplete>.item .matched,
+body.gd-on .autoComplete-detailsWrap:not(.mes_text *) .autoComplete-details>.specs>.head{color:var(--wine);font-weight:600}
+body.gd-on .autoComplete-wrap:not(.mes_text *) .autoComplete>.item>.help,
+body.gd-on .autoComplete-detailsWrap:not(.mes_text *) .autoComplete-details .helpContent{color:var(--gd-secondary)}
+body.gd-on :is(#qr--popout,#qr--settings,#qr--qrOptions,#qr--modalEditor,#regex_editor_template,#memory_settings){
+ --SmartThemeBodyColor:var(--gd-type);--SmartThemeBorderColor:var(--line);
+ --SmartThemeBlurTintColor:var(--cream);--SmartThemeShadowColor:transparent
+}
+body.gd-on #qr--settings .qr--setList>.qr--item,
+body.gd-on #qr--qrOptions .qr--ctxItem,body.gd-on .gd-sheet .regex-script-label,
+body.gd-on dialog.popup .attachmentListItem{
+ border-bottom:1px solid var(--line);color:var(--gd-type);box-shadow:none
+}
+body.gd-on :is(#qr--bar,#qr--popout) .qr--buttons:not(.qr--color,.qr--borderColor)>.qr--button{
+ background:var(--gd-control);border:1px solid var(--line);color:var(--gd-select);border-radius:8px;text-shadow:none
+}
+body.gd-on :is(#qr--popout,#qr--settings) :is(.qr--close,.drag-grabber,.drag-handle),
+body.gd-on #regex_info_block,body.gd-on dialog.popup .attachmentsList:empty::before{
+ color:var(--gd-secondary)
+}
+body.gd-on dialog.popup:not(.transparent_dialogue_popup) :is(.attachmentListItemSize,.attachmentListItemCreated,.memory_disabled_hint),
+body.gd-on #memory_settings .memory_disabled_hint{color:var(--gd-secondary)}
+body.gd-on dialog.popup:not(.transparent_dialogue_popup) :is(.attachmentListItemName,.attachmentFileIcon),
+body.gd-on .gd-sheet .regex-script-label .regex_script_name{color:var(--gd-select)}
+body.gd-on dialog.popup:not(.transparent_dialogue_popup) :is(#token_counter_textarea,#token_counter_ids,#tokenized_chunks_display){
+ border-radius:8px;border-color:var(--line);box-shadow:none;overflow-wrap:anywhere
+}
+body.gd-on dialog.popup #tokenized_chunks_display>code{border-radius:3px;text-shadow:none}
+body.gd-on .streaming-display:not(.mes_text *) :is(.streaming-display-label,.streaming-display-reasoning-label){
+ background-color:var(--gd-control);color:var(--gd-select);border-color:var(--line)
+}
+body.gd-on .streaming-display:not(.mes_text *) .streaming-display-reasoning-content{color:var(--gd-secondary)}
+body.gd-on .streaming-display:not(.mes_text *) :is(.streaming-display-btn-close,.streaming-display-btn-stop){color:var(--gd-danger)}
+body.gd-on :is(#floatingPrompt,#cfgConfig,#logprobsViewer,#qr--popout) :is(.dragClose,.drag-grabber){
+ color:var(--wine);text-shadow:none;filter:none
+}
+
+/* Only ST siblings of .mes_text. Never style HTML embedded in a message. */
+body.gd-on #chat>.mes>.mes_block>.mes_reasoning_details>.mes_reasoning_summary .mes_reasoning_header{
+ color:var(--gd-secondary);background:transparent;border:1px solid var(--line);border-radius:8px;
+ box-shadow:none;text-shadow:none;font:normal .92em/1.5 var(--book);letter-spacing:.025em
+}
+body.gd-on #chat>.mes>.mes_block>.mes_reasoning_details[open]>.mes_reasoning_summary .mes_reasoning_header{
+ color:var(--gd-select);background-color:var(--gd-hover)
+}
+body.gd-on #chat>.mes>.mes_block>.mes_reasoning_details>.mes_reasoning{
+ border-inline-start:2px solid var(--line);padding-inline-start:1em;color:var(--gd-secondary);line-height:1.8
+}
+body.gd-on #chat>.mes>.mes_block>.mes_reasoning_details .reasoning_edit_textarea,
+body.gd-on #chat>.mes>.mes_block>:is(.mes_file_wrapper,.mes_media_wrapper) :is(.mes_file_container,.mes_audio_container),
+body.gd-on #file_form .file_attached,body.gd-on dialog.popup .file_modal{
+ color:var(--gd-type);background-color:var(--gd-control);border:1px solid var(--line);border-radius:10px;box-shadow:none
+}
+body.gd-on #chat>.mes>.mes_block>:is(.mes_file_wrapper,.mes_media_wrapper) :is(.mes_file_name,.audio-player-title,.audio-player-play-pause),
+body.gd-on #file_form :is(.file_name,#file_form_reset){color:var(--wine)}
+body.gd-on #chat>.mes>.mes_block>:is(.mes_file_wrapper,.mes_media_wrapper) :is(.mes_file_size,.audio-player-controls),
+body.gd-on #file_form .file_size{color:var(--gd-secondary)}
+body.gd-on #chat>.mes>.mes_block>.mes_media_wrapper .audio-player-progress-bar{background-color:var(--gd-select)}
+body.gd-on #chat>.mes>.mes_block>.mes_media_wrapper .audio-player-volume{accent-color:var(--gd-select)}
+body.gd-on :is(#send_form,#select_chat_popup,#chat,#rm_print_characters_block,.gd-sheet).dragover{
+ outline:2px dashed var(--gd-focus);outline-offset:-4px;box-shadow:none
+}
+
+/* Lightweight details. Preserve control visibility, native icons and semantic state. */
+body.gd-on :is(#gd-panel,.gd-sheet,#select_chat_popup,#bulk_tag_popup,.autoComplete:not(.mes_text *),.autoComplete-details:not(.mes_text *),#qr--popout,
+ dialog.popup:not(.transparent_dialogue_popup):not(:has(iframe,#loader,.img_enlarged_container))){
+ scrollbar-width:thin;scrollbar-color:var(--gd-edge-ui) transparent;accent-color:var(--gd-select)
+}
+body.gd-on :is(#gd-panel,.gd-sheet,#select_chat_popup,.popup-content,.autoComplete-details:not(.mes_text *)) a:not(.menu_button,.right_menu_button,[class*="fa-"],[style*="color"]){
+ color:var(--gd-select);text-underline-offset:.2em
+}
+body.gd-on :is(#gd-panel,.gd-sheet,#select_chat_popup,.popup-content,.autoComplete:not(.mes_text *)) mark{
+ color:var(--gd-select);background-color:var(--gd-hover);border-radius:3px
+}
+body.gd-on :is(#gd-panel,.gd-sheet,#send_form,#select_chat_popup,.popup-content) :is(input,textarea)::selection{
+ color:var(--gd-check);background-color:var(--gd-select)
+}
+body.gd-on :is(#toast-container,#character_context_menu,#select_chat_popup,#qr--popout,#bulk_tag_popup,#send_form) :is(button,.menu_button,a,input,textarea):focus-visible{
+ outline:2px solid var(--gd-focus)!important;outline-offset:1px
+}
+body.gd-on :is(dialog.popup,.gd-sheet,#select_chat_popup) .paginationjs li:not(.active,.disabled)>a{
+ border-color:transparent!important;background-color:transparent!important;color:var(--gd-secondary)!important
+}
+body.gd-on :is(dialog.popup,.gd-sheet,#select_chat_popup) .paginationjs li.active>a{
+ background:var(--gd-hover)!important;color:var(--gd-select)!important;border-color:var(--line)!important
+}
+body.gd-on :is(.gd-sheet,dialog.popup,#select_chat_popup) .paginationjs li.disabled>a{opacity:.5}
+@media(hover:hover){
+ body.gd-on #character_context_menu button:not(#character_context_menu_delete):hover,
+ body.gd-on #select_chat_popup :is(.select_chat_block,.menu_button):hover,
+ body.gd-on dialog.popup:not(.transparent_dialogue_popup) :is(.swipe_picker_block,.chatBackupsListItem,.secretKeyManagerItem,.dataMaidItem,.tag_view_item,.attachmentListItem):hover{
+  background-color:var(--gd-hover)!important
+ }
+}
+
+/* Extension management, bookmarks and compact actions. */
+body.gd-on dialog.popup .extensions_info .extension_block{
+ border:0;border-bottom:1px solid var(--line);border-radius:0;
+ padding:10px 2px;margin:0;gap:8px
+}
+body.gd-on dialog.popup .extensions_info .extension_text_block{min-width:0;overflow-wrap:anywhere}
+body.gd-on dialog.popup .extensions_info :is(.extension_author,.extension_version,.extension_modules,.extension_disabled,.extension_missing){
+ color:var(--gd-secondary);opacity:1
+}
+body.gd-on dialog.popup .extensions_info :is(.extension_name.update_available,.toggle_enable,.extension_block .btn_update){
+ color:var(--gd-ok)!important
+}
+body.gd-on dialog.popup .extensions_info :is(.extension_block .btn_delete,.toggle_disable){
+ color:var(--gd-danger)!important
+}
+body.gd-on dialog.popup .extensions_info .extension_actions .menu_button:not(.active){
+ background-color:transparent!important;border-color:transparent!important
+}
+body.gd-on #chat>.mes>.mes_block>.ch_name .mes_buttons :is(.mes_bookmark,.mes_create_branch,.mes_create_bookmark){
+ color:var(--gd-select)!important;filter:none;text-shadow:none
+}
+body.gd-on #chat>.mes>.mes_block>.ch_name .mes_buttons .mes_bookmark{color:var(--gd-ok)!important}
+body.gd-on #chat>.mes>.mes_block>.ch_name .mes_buttons .mes_delete{color:var(--gd-danger)!important}
+body.gd-on #chat>.mes>.swipeRightBlock .swipes-counter{color:var(--gd-secondary);text-shadow:none}
+body.gd-on :is(#gd-panel,.gd-sheet,#select_chat_popup,dialog.popup) :is(button,input,select,textarea):disabled{
+ cursor:not-allowed
+}
+body.gd-on #preloader{background-color:var(--cream);color:var(--gd-type);backdrop-filter:none}
+body.gd-on dialog.popup #loader #load-spinner{color:var(--wine);text-shadow:none}
+@media(max-width:680px){
+ body.gd-on dialog.popup .extensions_info .extension_block{flex-wrap:wrap;row-gap:4px}
+ body.gd-on dialog.popup .extensions_info .extension_actions{flex-wrap:wrap}
+ body.gd-on #select_chat_popup [name=selectChatPopupHeader]{flex-wrap:wrap}
+ body.gd-on #select_chat_popup #select_chat_search{min-width:8em;max-width:100%}
+ body.gd-on dialog.popup .secretKeyManagerItemInfo{min-width:0;overflow-wrap:anywhere}
+}

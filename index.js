@@ -319,7 +319,7 @@ function preferences(){
 const icons=['M3 6h5m4 0h9M3 12h12m4 0h2M3 18h3m4 0h11M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0','M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3','M2 8V5h11v3M7.5 5v14m-3 0h6M15 11h7m-7 4h7m-7 4h7','M2 4q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 5v15','M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 20q0-7 8-7t8 7z','M2 4h20v16H2zM2 17l7-7 6 6 3-3 4 4M18 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0','M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10','M9 5H2v16h20V5h-7M10 2h4v5h-4zM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 18q4-6 8 0','M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20q0-6 7-6t7 6zM16 5a3 3 0 1 1 0 6m1 3q6 0 6 6h-5']
 const names='参数 接口 格式 世界书 用户 背景 扩展 人设 角色'.split(' '),refs=['#leftNavDrawerIcon','#API-status-top','.drawer-icon.fa-font','#WIDrawerIcon','.drawer-icon.fa-user-cog','.drawer-icon.fa-panorama','.drawer-icon.fa-cubes','.drawer-icon.fa-face-smile','#rightNavDrawerIcon']
 const svg=p=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="'+p+'"/></svg>'
-b.insertAdjacentHTML('beforeend',`<div id="gd-paper"></div><header id="gd-bar"><button id="gd-home" title="切换原生界面 · Alt+G">THE GARDEN OF ALL THINGS</button><span></span><small></small><button id="gd-toggle" aria-label="设置" aria-expanded="false">☰</button></header><aside id="gd-panel" inert aria-label="花园设置"></aside><button id="gd-return">⚘ 返回花园</button>`)
+b.insertAdjacentHTML('beforeend',`<div id="gd-paper"></div><header id="gd-bar"><div id="gd-home">THE GARDEN OF ALL THINGS</div><span></span><small></small><button id="gd-toggle" aria-label="设置" aria-expanded="false">☰</button></header><aside id="gd-panel" inert aria-label="花园设置"></aside><button id="gd-return">⚘ 返回花园</button>`)
 const panel=$('#gd-panel'),toggle=$('#gd-toggle'),input=$('#send_textarea')
 let page=-1,active=true
 if(!demo)$('#sheld')?.insertAdjacentHTML('afterbegin','<div id="gd-title" hidden></div>')
@@ -394,7 +394,6 @@ if(end&&right){
  b.addEventListener(settingsEvent,sync)
  sync()
 }
-$('#gd-home').onclick=()=>demo?show(-1):mode(false)
 $('#gd-return').onclick=()=>mode(true)
 for(const event of ["mousedown","touchstart"])for(const node of [panel,toggle])node.addEventListener(event,e=>e.stopPropagation())
 const titles=['PARAMETERS','API CONNECTIONS','FORMATTING','WORLD INFO','USER SETTINGS','BACKGROUNDS','EXTENSIONS','PERSONAS','CHARACTERS']
@@ -2035,6 +2034,46 @@ function gardenPerformance(){
  render(true);idle(()=>{track();scripts();remember()})
 }
 
+// Keep the native palette in sync without importing a snapshot of unrelated settings.
+// Only the ten colour fields are owned here. All other ST settings stay as chosen.
+const gardenSwatches=[
+ ['main_text_color','main-text','Body','57,43,37','244,231,204'],
+ ['italics_text_color','italics','Em','117,95,81','198,187,164'],
+ ['underline_text_color','underline','Underline','128,67,69','222,188,132'],
+ ['quote_text_color','quote','Quote','130,61,69','239,213,159'],
+ ['blur_tint_color','blur-tint','BlurTint','244,234,222','28,41,29'],
+ ['chat_tint_color','chat-tint','ChatTint','247,237,226','24,36,26',.88],
+ ['user_mes_blur_tint_color','user-mes-blur-tint','UserMesBlurTint','231,211,197','50,68,46',.48],
+ ['bot_mes_blur_tint_color','bot-mes-blur-tint','BotMesBlurTint','255,248,239','19,32,22',.46],
+ ['shadow_color','shadow','Shadow','0,0,0','0,0,0',0],
+ ['border_color','border','Border','149,107,82','189,163,118',.34]
+]
+function nativeColors(variant){
+ return Object.fromEntries(gardenSwatches.map(([key,,,day,night,alpha=1])=>
+   [key,'rgba('+(variant==='night'?night:day)+','+alpha+')']))
+}
+function syncNativeColors(c,variant,initial){
+ const pu=c.powerUserSettings,marker=pu.custom_css?.trim()
+ // Do not overwrite custom CSS or presets edited outside Garden.
+ if(marker&&marker!=='/* garden-ui:'+variant+' */')return
+ const settings=c.extensionSettings
+ if(initial&&settings?.gardenUiPaletteVersion===1)return
+ const colors=nativeColors(variant),root=document.documentElement.style
+ let changed=false
+ for(const [key,picker,token] of gardenSwatches){
+   if(!(key in pu))continue
+   const value=colors[key]
+   if(pu[key]!==value){pu[key]=value;changed=true}
+   root.setProperty('--SmartTheme'+token+'Color',value)
+   const input=document.getElementById(picker+'-color-picker')
+   if(input&&input.getAttribute('color')!==value)input.setAttribute('color',value)
+ }
+ const channels=colors.main_text_color.slice(5,-1).split(',')
+ channels.forEach((v,i)=>root.setProperty('--SmartThemeCheckboxBgColor'+'RGBA'[i],v))
+ $('meta[name="theme-color"]')?.setAttribute('content',colors.blur_tint_color)
+ if(settings&&settings.gardenUiPaletteVersion!==1){settings.gardenUiPaletteVersion=1;changed=true}
+ if(changed)c.saveSettingsDebounced?.()
+}
 // Use the native importer so the current tab and the server both know the presets.
 function gardenThemes(){
  const c=window.SillyTavern?.getContext?.(),pu=c?.powerUserSettings,menu=$('#themes')
@@ -2042,7 +2081,7 @@ function gardenThemes(){
  const names={day:'花园·昼',night:'花园·夜'}
  const isOurs=v=>Object.keys(names).find(k=>names[k]===v)
  let selected=pu.theme||menu.value||names[pu.custom_css?.match(/\/\* garden-ui:(day|night) \*\//)?.[1]],installing='',started=false
- function apply(name){
+ function apply(name,initial=false){
    selected=name
    const next=isOurs(name)
    if(!next){
@@ -2054,6 +2093,10 @@ function gardenThemes(){
    }
    const changed=prefs!==profiles[next].prefs
    gardenVariant=next
+   // Let ST's own theme change handler finish before updating legacy marker-only presets.
+   queueMicrotask(()=>{
+     if(gardenVariant===next&&pu.theme===name&&!installing)syncNativeColors(c,next,initial)
+   })
    ;({prefs,defaults}=profiles[next])
    b.classList.toggle('gd-night',next==='night')
    palette()
@@ -2072,12 +2115,12 @@ function gardenThemes(){
  function sync(){
    if(!installing&&pu.theme&&pu.theme!==selected)apply(pu.theme)
  }
- apply(selected)
+ apply(selected,true)
  const has=name=>Array.from(menu.options).some(o=>o.value===name)
  async function add(key){
    const name=names[key],input=$('#ui_preset_import_file')
    if(has(name))return
-   const theme={name,custom_css:'/* garden-ui:'+key+' */'}
+   const theme={name,...nativeColors(key),custom_css:'/* garden-ui:'+key+' */'}
    const json=JSON.stringify(theme)
    if(input&&typeof DataTransfer==='function'){
      const dt=new DataTransfer()
@@ -2094,7 +2137,7 @@ function gardenThemes(){
        installing=''
      }
    }
-   // Native import snapshots all current UI options. Persist only our marker.
+   // Native import snapshots all current UI options. Persist just the palette and marker.
    const response=await fetch('/api/themes/save',{method:'POST',headers:c.getRequestHeaders(),body:json})
    if(!response.ok)throw Error('主题无法保存')
    if(!has(name))window.toastr?.info('请刷新酒馆载入 '+name)
