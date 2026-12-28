@@ -41,19 +41,29 @@ function chapterText(id,timer,count){
  if(/^\d+$/.test(count))parts.push(Number(count).toLocaleString('en-US')+' Token')
  return parts.join('  ·  ')
 }
+// Measure only the native chat portrait. Never resize the image or inspect message HTML.
+const faceSizes=window.ResizeObserver&&new ResizeObserver(entries=>{
+ for(const entry of entries){
+   const face=entry.target,row=face.closest("#chat > .mes")
+   if(!row?.hasAttribute('data-gd-head')||!row.isConnected)continue
+   const height=Math.ceil(entry.borderBoxSize?.[0]?.blockSize??face.offsetHeight)
+   if(height)row.style.setProperty('--gd-face-height',height+'px')
+ }
+})
 let chapterKey='',chapterWatch
 function chapters(){
  const on=prefs.pageHead&&b.classList.contains('gd-on'),chat=$('#chat')
- const key=String(on)
+ const key=String(on)+':'+prefs.midFace
  b.classList.toggle('gd-no-title',!prefs.chatTitle)
  b.classList.toggle('gd-mid-face',prefs.midFace)
  b.classList.toggle('gd-mid-name',prefs.midName)
  if(!chat||chapterKey===key)return
  chapterKey=key
  chapterWatch?.disconnect()
+ faceSizes?.disconnect()
  if(!on){
    chat.querySelectorAll(':scope > .mes[data-gd-head]').forEach(n=>{
-     n.removeAttribute('data-gd-head');n.querySelector(':scope > .gd-floret')?.remove()
+     n.style.removeProperty('--gd-face-height');n.removeAttribute('data-gd-head');n.querySelector(':scope > .gd-floret')?.remove()
    })
    return
  }
@@ -61,6 +71,8 @@ function chapters(){
    if(row?.parentElement!==chat||!row.matches('.mes'))return
    const wrap=row.querySelector(':scope > .mesAvatarWrapper')
    if(!wrap)return
+   const face=wrap.querySelector(':scope > .avatar > img')||wrap.querySelector(':scope > .avatar')
+   if(face&&prefs.midFace)faceSizes?.observe(face)
    const read=s=>wrap.querySelector(s)?.textContent.trim()||''
    const label=chapterText(row.getAttribute('mesid')||read('.mesIDDisplay').replace('#',''),read('.mes_timer'),read('.tokenCounterDisplay').replace(/t$/i,''))
    let flower=row.querySelector(':scope > .gd-floret')
@@ -81,7 +93,12 @@ function chapters(){
    if(actionTray&&!actionTray.isConnected)dismissTray()
    const rows=new Set()
    for(const r of records){
-     if(r.target===chat){for(const n of r.addedNodes)if(n.nodeType===1)rows.add(n)}
+     if(r.target===chat){
+       for(const n of r.removedNodes){
+         const face=n.querySelector?.(':scope > .mesAvatarWrapper > .avatar > img')||n.querySelector?.(':scope > .mesAvatarWrapper > .avatar')
+         if(face)faceSizes?.unobserve(face)
+       }
+       for(const n of r.addedNodes)if(n.nodeType===1)rows.add(n)}
      else if(r.type==='attributes'||r.target.classList?.contains('mes'))rows.add(r.target)
      else if(r.target.matches?.('.mesIDDisplay,.mes_timer,.tokenCounterDisplay'))rows.add(r.target.parentElement?.parentElement)
    }
@@ -141,32 +158,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',e=>{if(actionTray&&e.key==='Escape'){dismissTray();e.stopPropagation()}},true)
 $('#chat')?.addEventListener('scroll',dismissTray,{passive:true})
 window.addEventListener('resize',dismissTray)
-// A local tab icon. Removing our link restores the original favicon.
-let gardenIcon
-function tabIcon(){
- if(!b.classList.contains('gd-on')){gardenIcon?.remove();return}
- const night=b.classList.contains('gd-night')
- if(gardenIcon?.isConnected&&gardenIcon.dataset.tone===String(night))return
- const canvas=document.createElement('canvas')
- canvas.width=canvas.height=128
- const ctx=canvas.getContext('2d')
- if(!ctx)return
- ctx.scale(2,2)
- ctx.fillStyle=night?'#182a20':'#f6eadd'
- ctx.fill(new Path2D('M12 0H52Q64 0 64 12V52Q64 64 52 64H12Q0 64 0 52V12Q0 0 12 0'))
- ctx.fillStyle=night?'#edd39b':'#772137'
- // High-contrast G with a crossing botanical stem.
- ctx.fill(new Path2D('M49 9V25H47C43 5 17 6 17 32C17 49 28 57 41 49V35H34V32H55V35H49V50C31 61 9 54 9 32C9 15 25 4 43 11Q46 13 47 9Z'))
- ctx.fill(new Path2D('M20 58L40 20L23 58ZM34 32Q24 30 27 19Q36 23 34 32M35 29Q37 19 46 19Q44 27 35 29'))
- gardenIcon?.remove()
- gardenIcon=document.createElement('link')
- gardenIcon.rel='icon';gardenIcon.type='image/png'
- gardenIcon.dataset.tone=String(night)
- gardenIcon.href=canvas.toDataURL()
- document.head.append(gardenIcon)
-}
 function palette(){
- tabIcon()
  chapters()
  b.style.setProperty('--gd-cn',prefs.cn);b.style.setProperty('--gd-en',prefs.en)
  typeset()
@@ -350,8 +342,18 @@ function fitGarden(on){
    if(created)meta.remove();else meta.content=prior
  }
 }
+function gardenTabIcon(enabled){
+ const id='gd-tab-monogram',prior=document.getElementById(id)
+ if(!enabled){prior?.remove();return}
+ if(prior)return
+ const icon=document.createElement('link')
+ icon.id=id;icon.rel='icon';icon.type='image/svg+xml';icon.sizes='any'
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#532033"/><path fill="#f9e7bf" d="M24 6v7h-1C20 3 9 5 9 16c0 8 5 12 11 8v-6h-4v-2h12v2h-3v7C15 31 4 26 4 16 4 7 13 2 22 6l2-1Z"/><path fill="#f9e7bf" d="M15 9q0 3 4 4-4 1-4 4-1-3-4-4 3-1 4-4"/></svg>'
+ icon.href='data:image/svg+xml,'+encodeURIComponent(svg)
+ document.head.append(icon)
+}
 function mode(v){if(v&&!gardenVariant)return
- dismissTray();active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);tabIcon();chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
+ dismissTray();active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);gardenTabIcon(v);chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
 const end=$('#mes_stop'),right=$('#rightSendForm')
 if(end&&right){
  const sync=()=>right.classList.toggle('gd-busy',getComputedStyle(end).display!=='none')
