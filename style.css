@@ -2024,3 +2024,61 @@ body.gd-on dialog.popup.gd-folio .popup-content :is(.userAccount,.secretKeyManag
 body.gd-on dialog.popup.gd-folio :is(.extensions_info,.secretKeyManager,.chatBackupsList,.dataMaidDialog) .menu_button:not(.active,.redWarningBG,.toggle_enabled,.displayNone){
  background:none!important;box-shadow:none!important;border-color:transparent!important;color:var(--wine)!important
 }
+
+/* 0.22.0 • Phone layouts. Leave mouse-driven windows and native detail sheets alone. */
+@media (pointer:coarse) and (max-width:759px), (pointer:coarse) and (orientation:landscape) and (max-height:520px) and (max-width:1000px){
+ body.gd-on #gd-library .gd-summary dl{gap:0;align-items:stretch}
+ body.gd-on #gd-library .gd-summary dl>:is(dt,dd){padding-block:3px}
+ body.gd-on #gd-library .gd-summary dl>dt{padding-inline-end:6px}
+ body.gd-on #gd-library .gd-summary dl>:nth-child(n+3){border-top:1px solid var(--line)}
+
+ /* Match ST's 10px leading inset. Keep card frontends and the native flex sizing intact. */
+ body.gd-on.gd-mid-face:not(.documentstyle,.bubblechat,.hideChatAvatars) #chat>.mes[data-gd-head]:not(.editing,.system,.smallSysMes)>.mes_block>.mes_text:not(:has(:not(p,br,em,strong,b,i,u,s,q,blockquote,hr,ol,li,ul,del,small))){
+  padding-inline:0 10px!important;
+ }
+ /* Reserve the swipe controls' space below the last text instead of along every line. */
+ body.gd-on.gd-mid-face:not(.documentstyle,.bubblechat,.hideChatAvatars) #chat>.mes.last_mes[data-gd-head]:not(.editing,.system,.smallSysMes)>.mes_block>.mes_text:not(:empty):not(:has(:not(p,br,em,strong,b,i,u,s,q,blockquote,hr,ol,li,ul,del,small))){
+  margin-bottom:calc(12px + var(--swipeCounterHeight,15px) + var(--swipeCounterMargin,5px))
+ }
+ body.gd-on #sheld #form_sheld{padding:4px 1px max(5px,env(safe-area-inset-bottom,0px))!important}
+ body.gd-on #sheld #send_form{padding:2px 5px!important;gap:2px;border-radius:14px!important}
+ body.gd-on #sheld #send_form #send_textarea{
+  box-sizing:border-box;min-height:36px!important;padding:6px 5px!important;line-height:24px!important
+ }
+ body.gd-on #sheld #send_form #send_textarea:placeholder-shown:not(:focus){height:36px!important}
+
+ body.gd-on.gd-detail.gd-gallery-open{
+  --gallery:96vw;--portrait:26vw;--gallery-top:58px;--gallery-bottom:6px;--gd-h:32px
+ }
+ body.gd-on.gd-gallery-open #gd-gallery{transform:none}
+ body.gd-on.gd-gallery-open #gd-gallery strong{
+  font-size:16px;line-height:1.4;overflow-wrap:anywhere;white-space:normal;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+ }
+ body.gd-on.gd-gallery-open #right-nav-panel.gd-sheet #rm_print_characters_block{
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))!important;gap:10px
+ }
+ body.gd-on.gd-gallery-open #right-nav-panel.gd-sheet #rm_print_characters_block>.character_select{aspect-ratio:3/4}
+}
+/* Above the list in portrait. Short viewports keep the side preview. */
+@media (pointer:coarse) and (max-width:759px) and (orientation:portrait) and (min-height:540px){
+ body.gd-on.gd-detail.gd-gallery-open{
+  --gd-w:var(--gallery);--gd-preview-h:clamp(104px,20dvh,200px);
+  --gallery-top:calc(58px + var(--gd-preview-h))
+ }
+ body.gd-on.gd-gallery-open #gd-gallery{
+  top:54px;bottom:auto;height:var(--gd-preview-h);width:var(--gallery);
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;
+  column-gap:4vw;padding-inline:6vw;box-sizing:border-box;text-align:left
+ }
+ body.gd-on.gd-gallery-open #gd-gallery .gd-portrait{
+  grid-column:1;grid-row:1/3;width:min(37vw,calc(var(--gd-preview-h) * .85));height:var(--gd-preview-h);max-height:none
+ }
+ body.gd-on.gd-gallery-open #gd-gallery strong{align-self:end;margin:0;font-size:clamp(16px,4.6vw,21px)}
+ body.gd-on.gd-gallery-open #gd-gallery small{align-self:start;font-size:12px}
+ body.gd-on.gd-gallery-open #gd-gallery strong:has(+small:empty){grid-column:2;grid-row:1/3;align-self:center}
+ body.gd-on.gd-gallery-open #gd-gallery small:empty{display:none}
+ body.gd-on.gd-gallery-open #right-nav-panel.gd-sheet #rm_print_characters_block{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important
+ }
+}
