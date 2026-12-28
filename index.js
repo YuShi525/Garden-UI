@@ -551,18 +551,36 @@ function fitGarden(on){
    viewportRestore?.();viewportRestore=null
    return
  }
- if(viewportRestore||demo||!matchMedia('(any-pointer:coarse), (max-width:900px)').matches)return
- const meta=$('meta[name="viewport"]')||document.createElement('meta')
- const created=!meta.isConnected,prior=meta.content
- const rules=(prior||'width=device-width, initial-scale=1').split(',').filter(v=>!/^\s*minimum-scale\s*=/i.test(v))
- const old=Number(prior.match(/minimum-scale\s*=\s*([\d.]+)/i)?.[1])||1
- const next=[...rules,'minimum-scale='+Math.max(1,old)].join(',')
- meta.name='viewport';meta.content=next
- if(created)document.head.append(meta)
- viewportRestore=()=>{
-   if(meta.content!==next)return
-   if(created)meta.remove();else meta.content=prior
+ if(viewportRestore||demo)return
+ const phone=matchMedia('(pointer:coarse) and (max-width:1000px)')
+ const root=document.documentElement
+ let undo
+ function syncViewport(){
+   if(!phone.matches){
+     undo?.();undo=null
+     return
+   }
+   if(undo)return
+   const meta=$('meta[name="viewport"]')||document.createElement('meta')
+   const created=!meta.isConnected,prior=meta.getAttribute('content')
+   // Keep host flags such as viewport-fit and interactive-widget.
+   const flags=(prior||'').split(/[,;]/).map(v=>v.trim()).filter(v=>v&&!/^(?:width|initial-scale|minimum-scale|maximum-scale|user-scalable)\s*=/i.test(v))
+   const next=['width=device-width','initial-scale=1','minimum-scale=1','maximum-scale=1','user-scalable=no',...flags].join(', ')
+   meta.name='viewport';meta.content=next
+   if(created)document.head.append(meta)
+   root.classList.add('gd-phone-view')
+   root.scrollLeft=0;b.scrollLeft=0
+   undo=()=>{
+     root.classList.remove('gd-phone-view')
+     if(meta.content!==next)return
+     if(created)meta.remove()
+     else if(prior===null)meta.removeAttribute('content')
+     else meta.content=prior
+   }
  }
+ phone.addEventListener('change',syncViewport)
+ syncViewport()
+ viewportRestore=()=>{phone.removeEventListener('change',syncViewport);undo?.()}
 }
 let restoreGardenIcon,restoreGardenPrompt
 function gardenTabIcon(enabled){

@@ -2181,3 +2181,11 @@ body.gd-on[data-gd-paint~="back"]:not(.gd-wall,.gd-glass) #gd-paper{background:v
 body.gd-on[data-gd-paint~="line"] :is(#gd-panel,#top-settings-holder .gd-sheet){--gd-rule:var(--line)!important}
 body.gd-on[data-gd-paint~="panel"] :is(#gd-panel,#top-settings-holder .gd-sheet){--cream:var(--gd-paint-panel)}
 body.gd-on[data-gd-paint~="type"] :is(#gd-panel,#gd-library,.gd-sheet){color:var(--gd-type)!important}
+
+/* Only constrain the outer phone viewport. Keep native nested scrollers. */
+html.gd-phone-view,html.gd-phone-view>body.gd-on{
+ box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+ overflow-x:hidden!important;overscroll-behavior-x:none!important
+}
+html.gd-phone-view{overflow-y:hidden!important;touch-action:pan-x pan-y}
+html.gd-phone-view>body.gd-on{position:fixed!important;inset-inline:0!important;margin-inline:0!important}
