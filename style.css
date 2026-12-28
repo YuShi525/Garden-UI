@@ -2189,9 +2189,13 @@ html.gd-phone-view>body.gd-on{position:fixed!important;inset-inline:0!important;
 
 /* 0.25 • Home and typography */
 body.gd-on #gd-bar>small{opacity:1!important;-webkit-text-fill-color:currentColor}
-#gd-library button[data-act=shelves]{display:none}
-html.gd-phone-view body.gd-on #gd-library button[data-act=temp]{display:none!important}
-html.gd-phone-view body.gd-on #gd-library button[data-act=shelves]{display:block}
+#gd-library:not(.gd-open-shelves)>.gd-shelf{display:none!important}
+html:not(.gd-phone-view) body.gd-on #gd-library:not([hidden]):not(.gd-open-shelves){
+ grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0
+}
+html:not(.gd-phone-view) #gd-library:not(.gd-open-shelves)>.gd-feature{
+ grid-area:1/1;justify-self:center;width:min(100%,560px)
+}
 html.gd-phone-view body.gd-on #gd-library:not([hidden]):not(.gd-open-shelves){
  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:12px;gap:0
 }

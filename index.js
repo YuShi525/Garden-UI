@@ -1876,7 +1876,7 @@ function gardenLibrary(){
  <section id="gd-recent" class="gd-shelf"><header><small>RÉCENTS</small><h2>最近阅读 <span class="gd-total"></span><button data-act="batch">多选</button></h2></header>
  <div class="gd-list"></div><footer><button data-act="original">全部记录与管理　↗</button><button data-act="all" hidden>全选</button><button data-act="review" hidden>查看所选</button></footer></section>
  <section class="gd-feature">${portraitLayers()}
- <h1></h1><small class="gd-sub"></small><div class="gd-go"><button data-act="resume">继续阅读</button><button data-act="cards">角色库</button><button data-act="temp">临时聊天</button><button data-act="shelves" aria-expanded="false" aria-controls="gd-recent gd-archive">展开</button></div></section>
+ <h1></h1><small class="gd-sub"></small><div class="gd-go"><button data-act="resume">继续阅读</button><button data-act="cards">角色库</button><button data-act="shelves" aria-expanded="false" aria-controls="gd-recent gd-archive">更多</button></div></section>
  <section id="gd-archive" class="gd-shelf gd-archive"><header><small>ARCHIVES</small><h2>存档 <button data-act="switch" hidden>切换存档</button></h2></header>
  <div class="gd-saves" hidden></div>
  <div class="gd-summary"><dl><dt>楼层</dt><dd></dd><dt>上次</dt><dd></dd><dt>开始</dt><dd></dd><dt>存档</dt><dd></dd></dl>
@@ -1984,7 +1984,7 @@ function gardenLibrary(){
    const date=el.querySelector('.chatDate')?.title
    return {el,key,avatar,groupChat,file,name,bytes,pinned:!!el.querySelector('.recentChatPinned,.pinChat.active'),
      stamp:key+date+count+bytes,card:groupChat?'g'+group:'a'+(avatar||name),when:ago(momentOf(date),get(el,'.chatDate')),
-     floor:Number.isFinite(count)?Math.max(0,count-1):null,preview:trim(get(el,'.chatMessage'))}
+     floor:Number.isFinite(count)?Math.max(0,count-1):null,preview:trim(get(el,'.chatMessage:not(.empty_chat_preview)'))}
  }
  function putPhoto(id,bitmap){
    if(!bitmap)return
@@ -2049,13 +2049,10 @@ function gardenLibrary(){
    },low?1650:1200)
  }
  const compactHome=matchMedia('(pointer:coarse) and (max-width:1000px)')
- compactHome.addEventListener('change',()=>{
-   if(home.hidden||!selected)return
-   shelves(false)
-   if(!compactHome.matches&&visible())summary(selected)
- })
+ compactHome.addEventListener('change',()=>shelves(false))
+ shelves(false)
  function summary(item){
-   if(compactHome.matches&&!home.classList.contains('gd-open-shelves'))return
+   if(!home.classList.contains('gd-open-shelves'))return
    const id=serial
    if(cache.has(item.stamp)){apply(item,cache.get(item.stamp));return}
    if(!item.file||(!item.avatar&&!item.groupChat))return wave(null,'暂无存档详情')
@@ -2193,7 +2190,6 @@ function gardenLibrary(){
    items=Array.from(groups.values()).flat()
    list.replaceChildren();saves.replaceChildren();batch=review=false;checks.clear()
    q('.gd-total').textContent=items.length+' 个存档'
-   act('temp').hidden=!root.querySelector('.openTemporaryChat')
    act('resume').hidden=act('batch').hidden=!items.length
    q('.gd-archive').hidden=!items.length
    if(!items.length){selected=null;cover='';q('h1').textContent='从角色库开始';q('.gd-sub').textContent='';art.replaceChildren();art.dataset.letter='G';list.textContent='暂无最近阅读';return}
@@ -2229,7 +2225,7 @@ function gardenLibrary(){
  }
  function shelves(open){
    home.classList.toggle('gd-open-shelves',open)
-   act('shelves').textContent=open?'收起':'展开'
+   act('shelves').textContent=open?'收起':compactHome.matches?'展开':'更多'
    act('shelves').setAttribute('aria-expanded',String(open))
    home.scrollTop=0
    if(open&&selected&&visible())summary(selected)
@@ -2286,7 +2282,6 @@ function gardenLibrary(){
      }
      if(selected===item&&item.el.isConnected&&!home.hidden&&panel.inert)item.el.click()
    }
-   if(key==='temp')root?.querySelector('.openTemporaryChat')?.click()
    if(key==='original'){original=true;syncHome()}
    if(key==='switch'){saves.hidden=!saves.hidden}
    if(key==='batch'){batch=!batch;review=false;checks.clear();batchUI()}
@@ -2333,7 +2328,7 @@ function gardenLibrary(){
  },{passive:true})
  document.addEventListener('keydown',e=>{
    if(!visible()||e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,textarea,select,[contenteditable=true]'))return
-   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();step(e.key==='ArrowDown'?1:-1)}
+   if(home.classList.contains('gd-open-shelves')&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();step(e.key==='ArrowDown'?1:-1)}
    if(e.key==='Enter'&&e.target===b&&selected)act('resume').click()
  })
  syncHome()
