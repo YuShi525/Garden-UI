@@ -2318,3 +2318,26 @@ body.gd-on[data-gd-texture=slate][data-gd-title-tone=auto]{
   margin-inline:0;text-align:justify;text-align-last:start
  }
 }
+
+/* 1.0.6 · Scope the visible model control to an open Garden API sheet. */
+body.gd-on #top-settings-holder #rm_api_block.gd-sheet .gd-model-trigger + select,
+body.gd-on #top-settings-holder #rm_api_block.gd-sheet .gd-model-trigger + select + .select2-container{display:none!important}
+body.gd-on #top-settings-holder #rm_api_block.gd-sheet button.gd-model-trigger{
+ display:flex!important;align-items:center;justify-content:space-between;gap:10px;
+ width:100%;min-width:0;min-height:42px;padding:8px 6px!important;overflow-wrap:anywhere;
+ text-align:left;white-space:normal;color:var(--wine)!important;cursor:pointer;
+ border:0!important;border-bottom:1px solid var(--line)!important;background:transparent!important
+}
+body.gd-on #top-settings-holder #rm_api_block.gd-sheet button.gd-model-trigger::after{
+ content:'';flex:none;width:8px;height:8px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)
+}
+body.gd-on #top-settings-holder #rm_api_block.gd-sheet button.gd-model-trigger:disabled{opacity:.55;cursor:default}
+@media(pointer:fine){
+ body.gd-on.gd-blanc{--gd-highlight:#dce4ed}
+ body.gd-on.gd-linen{--gd-highlight:#ddd6c9}
+ body.gd-on:is(.gd-blanc,.gd-linen)::selection,
+ body.gd-on:is(.gd-blanc,.gd-linen) :is(#gd-panel,#gd-library,#gd-bar,#sheld,.gd-sheet,.gd-picker,.select2-dropdown,.popup-content,#select_chat_popup,#send_form) ::selection,
+ body.gd-on:is(.gd-blanc,.gd-linen) :is(#gd-panel,.gd-sheet,#send_form,#select_chat_popup,.popup-content) :is(input,textarea)::selection{
+  background-color:var(--gd-highlight)!important;color:#191919!important;text-shadow:none!important
+ }
+}

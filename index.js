@@ -755,7 +755,7 @@ let dismissPicker
 function themeLabel(name){
  return Object.values(gardenNames).includes(name)?name.slice(3):name
 }
-function gardenPicker(select,anchor=select){
+function gardenPicker(select,anchor=select,models=false){
  dismissPicker?.()
  const box=document.createElement('div'),search=document.createElement('input'),list=document.createElement('div')
  box.className='gd-picker';search.type='search';search.placeholder='搜索…';search.setAttribute('aria-label','搜索选项')
@@ -769,7 +769,17 @@ function gardenPicker(select,anchor=select){
    box.showPopover()
  }
  const ac=new AbortController(),signal=ac.signal
- const choices=Array.from(select.options).filter(o=>!o.hidden&&!o.parentElement.hidden&&o.style.display!=='none')
+ const options=()=>Array.from(select.options).filter(o=>!o.hidden&&!o.parentElement.hidden&&o.style.display!=='none'&&(!models||o.value))
+ let choices=options()
+ if(models){
+   anchor.setAttribute('aria-expanded','true')
+   const observer=new MutationObserver(()=>{
+     if(!anchor.getClientRects().length||select.disabled)return end()
+     choices=options();draw();place()
+   })
+   observer.observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden','label','value']})
+   signal.addEventListener('abort',()=>{observer.disconnect();anchor.setAttribute('aria-expanded','false')},{once:true})
+ }
  let rows=[],cursor=-1
  function end(focus=false){
    ac.abort();box.remove();dismissPicker=null
@@ -799,14 +809,14 @@ function gardenPicker(select,anchor=select){
        row.onpointermove=e=>{if(e.pointerType==='mouse'&&cursor!==n)move(n,false)}
        row.onclick=()=>{
          if(!select.contains(o)||select.disabled)return end()
-         const changed=!o.selected
+         const changed=models||!o.selected
          end(true)
          if(changed){o.selected=true;for(const t of ['input','change'])select.dispatchEvent(new Event(t,{bubbles:true}))}
        }
      }
      frag.append(row)
    }
-   if(!frag.childNodes.length)frag.append('没有匹配项')
+   if(!frag.childNodes.length)frag.append(models&&!choices.length?'暂无可用模型。请先连接 API，或在模型名称中手动填写。':'没有匹配项')
    list.append(frag);move(Math.max(0,rows.findIndex(r=>r.getAttribute('aria-selected')==='true')))
  }
  function place(){
@@ -1426,6 +1436,29 @@ function linkWorldDrawer(i,el){
  return ()=>icon.removeEventListener('click',route)
 }
 
+// Keep ST's select as the source of truth, including late provider responses.
+function gardenModelButtons(el,signal){
+ for(const select of el.querySelectorAll('select#model_custom_select,select#generic_model_select')){
+   if(select.multiple)continue
+   const trigger=document.createElement('button')
+   trigger.type='button';trigger.className='gd-section-link gd-model-trigger'
+   trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false')
+   const sync=()=>{
+     const choice=select.selectedOptions[0]
+     trigger.disabled=select.disabled
+     trigger.textContent=choice?.value?(choice.label||choice.value):'选择模型'
+     trigger.setAttribute('aria-label','可用模型 · '+trigger.textContent)
+   }
+   trigger.onclick=()=>{sync();if(!select.disabled)gardenPicker(select,trigger,true)}
+   select.before(trigger);sync()
+   const observer=new MutationObserver(sync)
+   observer.observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected','label','value']})
+   select.addEventListener('change',sync,{signal})
+   const jq=window.jQuery?.(select)
+   jq?.on('change.gardenModel',sync)
+   signal.addEventListener('abort',()=>{observer.disconnect();jq?.off('change.gardenModel',sync);trigger.remove()},{once:true})
+ }
+}
 function gardenEditor(i,el,icon){
  const ac=new AbortController(),signal=ac.signal
  const pin=!el.classList.contains('pinnedOpen'),pinIcon=!icon.classList.contains('drawerPinnedOpen')
@@ -1450,6 +1483,7 @@ function gardenEditor(i,el,icon){
  el.classList.toggle('gd-classic',classic)
  cleanup.push(()=>{wide.remove();el.classList.remove('gd-classic')})
  if(i!==3&&!classic)cleanup.push(gardenSections(i,el,wide,size,signal))
+ if(i===1)gardenModelButtons(el,signal)
  if(i===4)cleanup.push(userToolbar(el,signal))
  if(i===0&&classic){
    const stream=el.querySelector('#stream_toggle')?.closest('.range-block')
