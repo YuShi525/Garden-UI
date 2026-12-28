@@ -2033,16 +2033,8 @@ body.gd-on dialog.popup.gd-folio :is(.extensions_info,.secretKeyManager,.chatBac
  }
  body.gd-on #sheld #form_sheld{padding:4px 1px max(5px,env(safe-area-inset-bottom,0px))!important}
  body.gd-on #sheld #send_form{padding:2px 5px!important;gap:2px;border-radius:14px!important}
- /* Only the composer row is nowrap. Keep attachments and quick replies on their own rows. */
- body.gd-on #sheld #send_form #nonQRFormItems{
-  flex-flow:row nowrap!important;align-items:center!important;min-width:0;column-gap:3px
- }
- body.gd-on #sheld #send_form :is(#leftSendForm,#rightSendForm){
-  flex:0 0 auto!important;flex-flow:row nowrap!important;width:auto!important;max-width:none!important;
-  align-items:center!important;gap:2px;padding-inline:0
- }
  body.gd-on #sheld #send_form #send_textarea{
-  flex:1 1 0%!important;min-width:0!important;box-sizing:border-box;min-height:36px!important;padding:6px 5px!important;line-height:24px!important
+  box-sizing:border-box;min-height:36px!important;padding:6px 5px!important;line-height:24px!important
  }
  body.gd-on #sheld #send_form #send_textarea:placeholder-shown:not(:focus){height:36px!important}
 
