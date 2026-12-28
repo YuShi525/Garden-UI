@@ -41,8 +41,18 @@ function typeset(){
  b.classList.toggle('gd-persona-size',!!prefs.personaSize)
  const book=$('#gd-home')
  if(book&&book.textContent!==prefs.bookTitle)book.textContent=prefs.bookTitle
- for(const [key,unit] of [['width','vw'],['size','px'],['roleSize','px'],['personaSize','px'],['spacing','']]){
-   const prop=key==='width'?'--gdwidth':'--gd-text-'+key
+ // Keep touch widths literal. On desktops taper the side margins below 1500px.
+ const width=b.classList.contains('gd-on')&&prefs.width
+ b.classList.toggle('gd-manual-width',!!width)
+ if(width){
+   b.style.setProperty('--gd-manual-width',width+'vw')
+   b.style.setProperty('--gd-margin-ratio',String((100-width)/100))
+ }else{
+   b.style.removeProperty('--gd-manual-width')
+   b.style.removeProperty('--gd-margin-ratio')
+ }
+ for(const [key,unit] of [['size','px'],['roleSize','px'],['personaSize','px'],['spacing','']]){
+   const prop='--gd-text-'+key
    if(!prefs[key]||!b.classList.contains('gd-on'))b.style.removeProperty(prop)
    else b.style.setProperty(prop,(key==='spacing'?prefs[key]/100:prefs[key])+unit)
  }
@@ -529,21 +539,28 @@ function preferences(sectionToOpen=''){
  option('loadingRing','启动加载圆环','checkbox','下次加载时生效。使用花园默认启动样式时显示，跟随当前主题保存。')
  option('menuIcons','输入栏菜单图标','checkbox','显示聊天菜单和魔法棒菜单中的图标。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
- const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,roleSize:18,personaSize:18,spacing:198})
+ const desktop=matchMedia('(pointer:fine)').matches
+ const autoValues=()=>({width:Math.round((desktop?Math.min(810/innerWidth,.94):innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,roleSize:18,personaSize:18,spacing:198})
  const automatic=autoValues()
  for(const [key,name,unit] of [['width','正文宽度','%'],['size','正文字号',' px'],['roleSize','角色名字字号',' px'],['personaSize','人设名字字号',' px'],['spacing','行间距',' 倍']]){
    const field=document.createElement('label'),slider=document.createElement('input'),out=document.createElement('output')
    field.className='gd-slider';slider.type='range';slider.dataset.pref=key
    slider.min=limits[key][0];slider.max=limits[key][1];slider.value=prefs[key]||automatic[key]
+   const responsive=desktop&&key==='width'
+   if(responsive)slider.min=39
    slider.setAttribute('aria-label',name)
    function display(){
      const raw=Number(slider.value)
-     out.textContent=(prefs[key]?'':'自动 · ')+(key==='spacing'?(raw/100).toFixed(2):raw)+unit
+     if(responsive)out.textContent=prefs.width?'宽屏基准 '+raw+'%':'自动'
+     else out.textContent=(prefs[key]?'':'自动 · ')+(key==='spacing'?(raw/100).toFixed(2):raw)+unit
      slider.setAttribute('aria-valuetext',out.textContent)
    }
-   slider.oninput=()=>{prefs[key]=Number(slider.value);typeset();display()}
-   slider.onchange=()=>{commitPref(key,Number(slider.value));display()}
+   const value=()=>responsive&&slider.value==='39'?0:Number(slider.value)
+   if(responsive&&!prefs.width)slider.value=39
+   slider.oninput=()=>{prefs[key]=value();typeset();display()}
+   slider.onchange=()=>{commitPref(key,value());display()}
    display();field.append(name,out,slider);host.append(field)
+   if(responsive)host.insertAdjacentHTML('beforeend','<p class="gd-note">滑到最左恢复自动宽度。手动设置以宽屏为基准，缩小窗口时会自动收窄两侧留白。</p>')
  }
  colors('role persona')
  option('ink','普通文字','color');option('quote','引号文字','color')

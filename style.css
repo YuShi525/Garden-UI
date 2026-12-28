@@ -1,5 +1,5 @@
 #gd-paper,#gd-bar,#gd-panel,#gd-return{display:none}
-body.gd-on{--wine:var(--gd-gold,#782337);--line:var(--gd-edge4a,#ad85674a);--book:Georgia,"Songti SC","Noto Serif CJK SC",SimSun,serif;--cream:var(--gd-paper,#f4eade);--topBarBlockSize:52px;--gdwidth:min(810px,54vw);background:var(--gd-back,#fff3ec)!important}
+body.gd-on{--wine:var(--gd-gold,#782337);--line:var(--gd-edge4a,#ad85674a);--book:Georgia,"Songti SC","Noto Serif CJK SC",SimSun,serif;--cream:var(--gd-paper,#f4eade);--topBarBlockSize:52px;--gdwidth:var(--gd-manual-width,min(810px,54vw));background:var(--gd-back,#fff3ec)!important}
 .gd-on #gd-paper{display:block;position:fixed;inset:0;background:radial-gradient(ellipse,var(--gd-back,#fff9f4),var(--gd-back,#fcece6));pointer-events:none;z-index:1}
 #gd-paper:before,#gd-paper:after{content:'';position:absolute;inset:0 auto 0 0;width:14%;clip-path:inset(6% 0 0 0);background:url(art.png) left bottom/100vw 100% no-repeat;opacity:.73;mask-image:linear-gradient(90deg,black 65%,transparent)}
 #gd-paper:after{right:0;left:auto;transform:rotateY(180deg)}
@@ -46,8 +46,8 @@ body.gd-on{--wine:var(--gd-gold,#782337);--line:var(--gd-edge4a,#ad85674a);--boo
 .gd-on #extensionsMenuButton{--gdmask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17 0Q17 6 23 6Q17 6 17 12Q17 6 11 6Q17 6 17 0M2 20L13 9L14.5 10.5L3.5 21.5Z'/%3E%3C/svg%3E")}
 .gd-on #send_but{--gdmask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' fill='none' stroke-width='1.5' d='M1 12h21M15 5l7 7-7 7'/%3E%3C/svg%3E")}
 .gd-on #send_form #mes_stop{--gdmask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='black' stroke-width='1.5'/%3E%3Crect x='10' y='10' width='12' height='12' rx='2.5'/%3E%3C/svg%3E");mask-size:24px 24px;order:2;padding:0;margin:0;box-sizing:border-box}
-@media(max-width:1260px){body.gd-on{--gdwidth:min(760px,88vw)}#gd-bar span{display:none}}
-@media(max-width:680px){body.gd-on{--gdwidth:96vw}#gd-bar #gd-home{font-size:11px;letter-spacing:1px}#gd-bar small{display:none}.gd-on #send_form{padding:4px!important}.gd-on #form_sheld{padding-bottom:8px!important}.gd-on #chat .mes_text{font-size:16px!important}}
+@media(max-width:1260px){body.gd-on{--gdwidth:var(--gd-manual-width,min(760px,88vw))}#gd-bar span{display:none}}
+@media(max-width:680px){body.gd-on{--gdwidth:var(--gd-manual-width,96vw)}#gd-bar #gd-home{font-size:11px;letter-spacing:1px}#gd-bar small{display:none}.gd-on #send_form{padding:4px!important}.gd-on #form_sheld{padding-bottom:8px!important}.gd-on #chat .mes_text{font-size:16px!important}}
 @media(prefers-reduced-motion:reduce){#gd-panel,#gd-panel *,.gd-on #send_form *{transition:none!important;animation:none!important}}
 .gd-on #nonQRFormItems{width:100%;display:flex;align-items:center}
 .gd-on #send_form :is(#options_button,#extensionsMenuButton,#send_but,#mes_stop):before,.gd-on #mes_stop i{visibility:hidden}
@@ -2286,4 +2286,19 @@ body.gd-on:not([data-gd-texture=auto]) dialog.popup :is(.popup-content>h3:first-
 }
 body.gd-on[data-gd-texture=slate][data-gd-title-tone=auto]{
  --gd-slate-text:color-mix(in srgb,var(--gd-cn) var(--gd-fade,0%),#b0c8d6)
+}
+
+/* 1.0.2 · Keep the reading pane and glass overlay on one fluid width. */
+@media (pointer:fine){
+ body.gd-on{--gdwidth:min(810px,94vw)}
+ body.gd-on.gd-manual-width{
+  --gd-margin-base:clamp(12vw,calc(100vw - (1500px - 100vw) * .65),100vw);
+  --gdwidth:calc(100vw - var(--gd-margin-base) * var(--gd-margin-ratio))
+ }
+ body.gd-on #sheld #chat{scrollbar-gutter:stable both-edges}
+ /* ST reserves 30px for swipe controls on the right. Keep that space on
+    both sides of ordinary text, accounting for the block's 10px inset. */
+ body.gd-on #chat>.mes:not(.editing,.smallSysMes,[is_system="true"])>.mes_block>.mes_text:not(:has(iframe,canvas,video,style,script,form,[contenteditable=true])){
+  padding-inline:max(0px,calc(var(--mes-right-spacing,30px) - 10px)) var(--mes-right-spacing,30px)!important
+ }
 }
