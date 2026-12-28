@@ -342,18 +342,41 @@ function fitGarden(on){
    if(created)meta.remove();else meta.content=prior
  }
 }
+let restoreGardenIcon,restoreGardenPrompt
 function gardenTabIcon(enabled){
- const id='gd-tab-monogram',prior=document.getElementById(id)
- if(!enabled){prior?.remove();return}
- if(prior)return
- const icon=document.createElement('link')
- icon.id=id;icon.rel='icon';icon.type='image/svg+xml';icon.sizes='any'
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#532033"/><path fill="#f9e7bf" d="M24 6v7h-1C20 3 9 5 9 16c0 8 5 12 11 8v-6h-4v-2h12v2h-3v7C15 31 4 26 4 16 4 7 13 2 22 6l2-1Z"/><path fill="#f9e7bf" d="M15 9q0 3 4 4-4 1-4 4-1-3-4-4 3-1 4-4"/></svg>'
- icon.href='data:image/svg+xml,'+encodeURIComponent(svg)
- document.head.append(icon)
+ if(!enabled){restoreGardenIcon?.();restoreGardenIcon=null;return}
+ if(restoreGardenIcon)return
+ const old=document.querySelector('link[rel~="icon"]')
+ const link=old||document.createElement('link')
+ const before=['href','type','sizes'].map(k=>[k,link.getAttribute(k)])
+ const url=new URL('./garden-g.svg?v=186',import.meta.url).href
+ if(!old)link.rel='icon'
+ link.type='image/svg+xml';link.sizes='any';link.href=url
+ if(!old)document.head.append(link)
+ restoreGardenIcon=()=>{
+   if(link.href!==url)return
+   if(!old){link.remove();return}
+   for(const [k,v] of before)if(v===null)link.removeAttribute(k);else link.setAttribute(k,v)
+ }
+}
+function gardenPrompt(enabled){
+ if(!enabled){restoreGardenPrompt?.();restoreGardenPrompt=null;return}
+ if(!input||restoreGardenPrompt)return
+ const cue='在花笺上，续写这一页…'
+ const sync=()=>{
+   const ready=input.getAttribute('connected_text')
+   if(ready&&input.placeholder===ready&&ready!==cue)input.placeholder=cue
+ }
+ const watch=new MutationObserver(sync)
+ watch.observe(input,{attributes:true,attributeFilter:['placeholder','connected_text']})
+ sync()
+ restoreGardenPrompt=()=>{
+   watch.disconnect()
+   if(input.placeholder===cue)input.placeholder=input.getAttribute('connected_text')||''
+ }
 }
 function mode(v){if(v&&!gardenVariant)return
- dismissTray();active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);gardenTabIcon(v);chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
+ dismissTray();active=v;fitGarden(v);close();b.classList.toggle('gd-on',v);gardenTabIcon(v);gardenPrompt(v);chapters();typeset();b.classList.toggle('gd-native',!v&&!!gardenVariant);b.dispatchEvent(new CustomEvent(settingsEvent,{detail:'active'}))}
 const end=$('#mes_stop'),right=$('#rightSendForm')
 if(end&&right){
  const sync=()=>right.classList.toggle('gd-busy',getComputedStyle(end).display!=='none')
@@ -1310,7 +1333,7 @@ function gardenDigest(data){
    for(let j=i+1;j<Math.min(i+step,lines.length);j++)if(lines[j].mes.length>peak.mes.length)peak=lines[j]
    bars.push((peak.is_user?-1:1)*Math.min(1e6,peak.mes.length))
  }
- return {bars,start:rows[0]?.create_date||lines[0]?.send_date,last:lines.at(-1)?.send_date,
+ return {bars,count:lines.length,start:rows[0]?.create_date||lines[0]?.send_date,last:lines.at(-1)?.send_date,
    text:reply?.mes.slice(0,800),you:user?.mes.slice(0,180),name:user?.name?.slice?.(0,32)}
 }
 function gardenPainter(scope=self){
@@ -1430,7 +1453,7 @@ function gardenLibrary(){
        worker.onmessage=({data})=>{
          if(data.pong){waiting=false;return}
          if(data.photo!==undefined){putPhoto(data.photo,data.bitmap);return}
-         if(data.id===serial&&data.result&&selected&&visible())apply(selected,data.result)
+         if(data.id===serial&&selected&&visible()){if(data.result)apply(selected,data.result);else wave(null,'暂无法读取消息长度')}
        }
        const canvas=document.createElement('canvas')
        canvas.width=low?300:480;canvas.height=low?400:640
@@ -1482,17 +1505,24 @@ function gardenLibrary(){
      const context=canvas.getContext('2d')
      if(!context)return
      context.drawImage(bitmap,0,0)
-     art.replaceChildren(canvas)
+     // Keep the preview fully visible while the sharper layer fades over it.
+     const preview=art.querySelector('img')
+     art.append(canvas)
+     if(preview&&!motion.matches&&canvas.animate){
+       const fade=canvas.animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'})
+       fade.onfinish=()=>preview.remove()
+     }else preview?.remove()
    }finally{bitmap.close()}
  }
  function draw(item){
    if(cover===item.card&&art.firstChild)return
    cover=item.card;clearTimeout(photoTimer);imageRequest?.abort();art.replaceChildren()
+   const id=++photoId
    art.dataset.letter=Array.from(item.name)[0]||'G'
    const preview=item.el.querySelector('.avatar img')?.src
    if(preview){const img=new Image();img.alt='';img.decoding='async';img.onerror=()=>img.remove();img.src=preview;art.append(img)}
    if(!item.avatar||item.groupChat||save()||item.avatar==='none')return
-   const id=++photoId,control=imageRequest=new AbortController()
+   const control=imageRequest=new AbortController()
    photoTimer=setTimeout(async()=>{
      if(!visible()||control.signal.aborted)return
      try{
@@ -1531,25 +1561,36 @@ function gardenLibrary(){
  function summary(item){
    const id=serial
    if(cache.has(item.stamp)){apply(item,cache.get(item.stamp));return}
-   if(!item.file||(!worker&&item.bytes>245760)||save()||(!item.avatar&&!item.groupChat)||item.bytes>(low?1:3)*1048576)return
+   if(!item.file||(!item.avatar&&!item.groupChat))return wave(null,'暂无存档详情')
+   if(save())return wave(null,'省流模式 · 已略过消息长度')
+   if(!Number.isFinite(item.bytes))return wave(null,'存档大小未知 · 已略过预览')
+   if((!worker&&item.bytes>245760)||item.bytes>(low?1:3)*1048576)return wave(null,'长存档 · 已略过长度图')
+   const unavailable=()=>{if(id===serial&&item===selected)wave(null,'暂无法读取消息长度')}
    previewTimer=setTimeout(async()=>{
-     if(!visible()||id!==serial||!ctx().getRequestHeaders)return
+     if(!visible()||id!==serial)return
+     if(!ctx().getRequestHeaders)return unavailable()
      const signal=(request=new AbortController()).signal
      try{
        const body=item.groupChat?{id:item.file}:{avatar_url:item.avatar,file_name:item.file,ch_name:item.name}
        const res=await fetch(item.groupChat?'/api/chats/group/get':'/api/chats/get',{body:JSON.stringify(body),method:'POST',headers:ctx().getRequestHeaders(),signal,priority:'low'})
        const blob=await gardenRead(res,(low?1.25:3.5)*1048576)
-       if(!blob||id!==serial)return
+       if(!blob||id!==serial)return unavailable()
        const buf=await blob.arrayBuffer()
        if(!visible()||id!==serial)return
        if(worker)worker.postMessage({kind:'summary',id,body:buf},[buf])
-       else if(buf.byteLength<=262144){const info=gardenDigest(buf);if(info)apply(item,info)}
-     }catch{}
+       else if(buf.byteLength<=262144){const info=gardenDigest(buf);if(info)apply(item,info);else unavailable()}
+       else unavailable()
+     }catch{unavailable()}
    },low?680:420)
  }
- function wave(bars){
+ function wave(bars,note='',count=bars?.length){
    const el=q('.gd-wave');el.replaceChildren()
-   el.hidden=!bars?.length
+   const label=bars?.length===1?(bars[0]<0?'你':'角色')+' · 1 条消息 · '+Math.abs(bars[0]).toLocaleString('zh-CN')+' 字符':note
+   el.hidden=!bars?.length&&!label
+   el.classList.toggle('gd-wave-note',!!label)
+   el.title=label||'消息长度 · 玫瑰色为你，金色为角色，柱越高文字越长'+(count>bars?.length?'（分段取最长消息）':'')
+   el.setAttribute('aria-label',el.title)
+   if(label){el.textContent=label;return}
    if(!bars?.length)return
    const high=Math.max(1,...bars.map(Math.abs))
    const frag=document.createDocumentFragment()
@@ -1574,7 +1615,7 @@ function gardenLibrary(){
    meta[1].textContent=when;meta[2].textContent=shortDate(start)
    meta[3].textContent=item.file||'—';meta[3].title=item.file||''
    q('.gd-sub').textContent=[item.floor==null?'':'第 '+item.floor+' 楼',when].filter(Boolean).join('　·　')
-   wave(info?.bars)
+   wave(info?.bars,info&&!info.bars?.length?'暂无消息':'',info?.count)
    excerpt[0].textContent=info?.you?info.name||'我':''
    excerpt[1].textContent=trim(info?.you).slice(0,96)
    excerpt[2].textContent=item.name

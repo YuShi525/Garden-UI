@@ -1610,3 +1610,8 @@ body.gd-on>.zoomed_avatar[forChar]>.panelControlBar>.dragClose{
  }
  body.gd-on:not(.waifuMode)>.zoomed_avatar[forChar] .zoomed_avatar_img{max-height:88dvh!important}
 }
+
+#gd-library .gd-art canvas{animation:none}
+#gd-library .gd-wave[hidden]{display:none}
+#gd-library .gd-wave.gd-wave-note{height:auto;min-height:36px;background:none;font:normal .88em/1.65 var(--book);color:var(--gd-muted,currentColor);letter-spacing:.045em;text-align:center}
+.gd-on #send_textarea::placeholder{font-family:var(--book);letter-spacing:.04em}
