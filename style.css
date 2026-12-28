@@ -2220,8 +2220,13 @@ body.gd-on.gd-blanc{
 }
 body.gd-on.gd-blanc:not(.gd-glass) #gd-paper:before,body.gd-on.gd-blanc #gd-paper:after{display:none}
 body.gd-on.gd-blanc.gd-glass:not(.gd-reading-room) #gd-paper{--gd-tint:255,255,255}
-body.gd-on.gd-blanc #gd-library .gd-go button{background:#fff;color:#191919;border:1px solid #191919;border-radius:40px}
-body.gd-on.gd-blanc #gd-library .gd-go button:hover{background:#191919;color:white}
+body.gd-on.gd-blanc #gd-library .gd-go button{
+ background:transparent!important;color:#191919!important;border:1px solid currentColor;border-radius:40px;
+ transition:box-shadow .16s ease
+}
+@media (hover:hover){
+ body.gd-on.gd-blanc #gd-library .gd-go button:enabled:hover{box-shadow:inset 0 0 0 1px currentColor!important}
+}
 body.gd-on.gd-blanc #gd-panel,body.gd-on.gd-blanc #gd-library .gd-shelf{box-shadow:var(--gd-elevation)}
 body.gd-on.gd-blanc #gd-library .gd-wave i{background:#aaa}
 body.gd-on.gd-blanc #gd-library .gd-wave i.gd-you{background:#242424}
@@ -2296,9 +2301,16 @@ body.gd-on[data-gd-texture=slate][data-gd-title-tone=auto]{
   --gdwidth:calc(100vw - var(--gd-margin-base) * var(--gd-margin-ratio))
  }
  body.gd-on #sheld #chat{scrollbar-gutter:stable both-edges}
- /* ST reserves 30px for swipe controls on the right. Keep that space on
-    both sides of ordinary text, accounting for the block's 10px inset. */
- body.gd-on #chat>.mes:not(.editing,.smallSysMes,[is_system="true"])>.mes_block>.mes_text:not(:has(iframe,canvas,video,style,script,form,[contenteditable=true])){
-  padding-inline:max(0px,calc(var(--mes-right-spacing,30px) - 10px)) var(--mes-right-spacing,30px)!important
+ /* Own the horizontal gutter once, independent of ST's document-style
+    margins. Keep native flex sizing, editing and card-only messages intact. */
+ body.gd-on #chat>.mes:not(.editing,.smallSysMes,[is_system="true"])>.mes_block:is(:has(>.mes_text>p),:not(:has(>.mes_text :is(iframe,canvas,video,form,[contenteditable=true])))){
+  padding-inline:0!important;margin-inline:0!important;box-sizing:border-box
+ }
+ body.gd-on #chat>.mes:not(.editing,.smallSysMes,[is_system="true"])>.mes_block>.mes_text:is(:has(>p),:not(:has(iframe,canvas,video,form,[contenteditable=true]))){
+  margin-inline:0!important;padding-inline:clamp(20px,2vw,30px)!important;box-sizing:border-box
+ }
+ /* Do not justify embedded layouts, code, or intentionally aligned blocks. */
+ body.gd-on #chat>.mes:not(.editing,.smallSysMes,[is_system="true"])>.mes_block>.mes_text>p:not([class],[style],[align]):not(:has(:not(br,em,strong,b,i,u,s,q,del,small,a,span))){
+  margin-inline:0;text-align:justify;text-align-last:start
  }
 }
