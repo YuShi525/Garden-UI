@@ -5,14 +5,19 @@ let gardenVariant='day'
 const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,roleSize:0,personaSize:0,bookTitle:'SILLY TAVERN',tabIcon:'classic',plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={roleSize:[10,36],personaSize:[10,36],width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
-for(const variant of ['day','night']){
+const gardenNames={day:'花园·昼',night:'花园·夜',linen:'花园·素'}
+const composerKey='garden-ui:mobile-composer'
+let paired=false
+try{paired=localStorage.getItem(composerKey)==='paired'}catch{}
+for(const variant of Object.keys(gardenNames)){
  const defaults={...basePrefs}
  if(variant==='night')Object.assign(defaults,{ink:'#f4e7cc',quote:'#efd59f',cn:defaults.nightcn,en:defaults.nighten})
+ if(variant==='linen')Object.assign(defaults,{ink:'#252420',quote:'#745e40',cn:'#201f1b',en:'#595347'})
  const prefs={...defaults}
  const key='garden-ui:preferences:v8:'+variant
  try{
    const old=JSON.parse(localStorage.getItem('garden-ui:preferences'))||{}
-   const saved=JSON.parse(localStorage.getItem(key))||{...old,wall:localStorage.getItem('garden-ui:wallpaper')==='1',...(variant==='night'?{cn:old.nightcn,en:old.nighten}:{})}
+   const saved=JSON.parse(localStorage.getItem(key))||(variant==='linen'?{}:{...old,wall:localStorage.getItem('garden-ui:wallpaper')==='1',...(variant==='night'?{cn:old.nightcn,en:old.nighten}:{})})
    for(const k of Object.keys(defaults)){
      const v=saved[k]
      if(k==='tabIcon'){
@@ -178,6 +183,7 @@ function palette(){
  b.classList.toggle('gd-wide-pages',prefs.widePages)
  b.classList.toggle('gd-plain-actions',prefs.plainActions)
  b.classList.toggle('gd-soft-fields',prefs.softFields)
+ b.classList.toggle('gd-paired',paired)
  b.classList.toggle('gd-menu-icons',prefs.menuIcons)
  b.classList.toggle('gd-wall',prefs.wall)
  b.dataset.gdQuality=prefs.quality
@@ -243,12 +249,21 @@ function preferences(){
  }
  panel.querySelector('.gd-cap').lastChild.textContent='PERSONALIZATION'
  panel.querySelector('.gd-band').textContent='个性化'
- host.insertAdjacentHTML('beforeend','<p class="gd-note">正在编辑 · '+(gardenVariant==='night'?'夜':'昼')+'</p>')
+ host.insertAdjacentHTML('beforeend','<p class="gd-note">正在编辑 · '+themeLabel(gardenNames[gardenVariant]||gardenNames.day)+'</p>')
  option('wideHeader','设置页通栏纹理','checkbox','开启后，设置首页的中英文标题共用一张底图，顶部保留窄边。')
  option('widePages','子页通栏纹理','checkbox','同步应用到十个设置子页，独立于设置首页。')
  option('plainActions','简约文字操作栏','checkbox','操作按钮与加号去掉底框，关闭后恢复原样。')
  option('softFields','轻色搜索与下拉框','checkbox','淡底细线标记可选区域，关闭后恢复原样。')
  option('tabIcon','浏览器标签页图标','select')
+ const mobile=option('mobileComposer','手机输入栏','select')
+ mobile.closest('label').classList.add('gd-mobile-composer')
+ mobile.replaceChildren(new Option('上下排列','stacked'),new Option('左右并排','paired'))
+ mobile.value=paired?'paired':'stacked'
+ mobile.onchange=()=>{
+   paired=mobile.value==='paired'
+   b.classList.toggle('gd-paired',paired)
+   try{localStorage.setItem(composerKey,mobile.value)}catch{}
+ }
  option('menuIcons','输入栏菜单图标','checkbox','显示聊天菜单和魔法棒菜单中的图标。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
  const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,roleSize:18,personaSize:18,spacing:198})
@@ -411,7 +426,7 @@ let current=null
 // A short-lived picker for plain selects. Leave Select2 and multiple selects intact.
 let dismissPicker
 function themeLabel(name){
- return name==='花园·昼'?'昼':name==='花园·夜'?'夜':name
+ return Object.values(gardenNames).includes(name)?name.slice(3):name
 }
 function gardenPicker(select,anchor=select){
  dismissPicker?.()
@@ -1387,7 +1402,7 @@ body > #preloader:has(~ dialog.popup #loader.splash-screen:is([style*="opacity: 
 // Only migrate unmodified 0.19.1 generated CSS. Never replace hand-edited blocks.
 function managedSplash(text,variant){
  if(!text||text==='/* garden-ui:'+variant+' */'||text===gardenSplashCSS(variant))return true
- if(!text.includes('/* gd-splash-v1 */'))return false
+ if(variant==='linen'||!text.includes('/* gd-splash-v1 */'))return false
  let sum=0
  for(const ch of text)sum=(Math.imul(31,sum)+ch.charCodeAt(0))|0
  return variant==='day'?text.length===3841&&sum===-965524237:text.length===3843&&sum===-582949530
@@ -2128,9 +2143,15 @@ const gardenSwatches=[
  ['shadow_color','shadow','Shadow','0,0,0','0,0,0',0],
  ['border_color','border','Border','149,107,82','189,163,118',.34]
 ]
+const linenColors={
+ main_text_color:'32,31,27',italics_text_color:'98,92,81',underline_text_color:'111,92,63',
+ quote_text_color:'116,94,64',blur_tint_color:'233,230,223',chat_tint_color:'245,243,237',
+ user_mes_blur_tint_color:'222,217,207',bot_mes_blur_tint_color:'249,248,244',
+ shadow_color:'0,0,0',border_color:'143,125,94'
+}
 function nativeColors(variant){
  return Object.fromEntries(gardenSwatches.map(([key,,,day,night,alpha=1])=>
-   [key,'rgba('+(variant==='night'?night:day)+','+alpha+')']))
+   [key,'rgba('+(variant==='linen'?linenColors[key]:variant==='night'?night:day)+','+alpha+')']))
 }
 function syncNativeColors(c,variant,initial){
  const pu=c.powerUserSettings,marker=pu.custom_css?.trim()
@@ -2158,16 +2179,16 @@ function syncNativeColors(c,variant,initial){
 function gardenThemes(){
  const c=window.SillyTavern?.getContext?.(),pu=c?.powerUserSettings,menu=$('#themes')
  if(!pu||!menu)return
- const names={day:'花园·昼',night:'花园·夜'}
+ const names=gardenNames
  const isOurs=v=>Object.keys(names).find(k=>names[k]===v)
- let selected=pu.theme||menu.value||names[pu.custom_css?.match(/\/\* garden-ui:(day|night) \*\//)?.[1]],installing='',started=false
+ let selected=pu.theme||menu.value||names[pu.custom_css?.match(/\/\* garden-ui:(day|night|linen) \*\//)?.[1]],installing='',started=false
  function apply(name,initial=false){
    selected=name
    const next=isOurs(name)
    if(!next){
      gardenVariant=null
      if(active||b.classList.contains('gd-native'))mode(false)
-     b.classList.remove('gd-native','gd-night')
+     b.classList.remove('gd-native','gd-night','gd-linen')
      $('#gd-boot-style')?.remove()
      return
    }
@@ -2183,6 +2204,7 @@ function gardenThemes(){
    })
    ;({prefs,defaults}=profiles[next])
    b.classList.toggle('gd-night',next==='night')
+   b.classList.toggle('gd-linen',next==='linen')
    palette()
    if(!active){mode(true);clock()}else gardenTabIcon(true)
    const currentTheme=current?.el.querySelector('.gd-user-tools span')

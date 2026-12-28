@@ -2079,3 +2079,55 @@ body.gd-on dialog.popup.gd-folio :is(.extensions_info,.secretKeyManager,.chatBac
   order:-1;margin-top:0;padding-top:0;border-top:0
  }
 }
+
+/* 0.23 • The input layout is a local device preference shared by the three palettes. */
+body.gd-on #gd-panel .gd-mobile-composer{display:none}
+@media (pointer:coarse) and (max-width:759px), (pointer:coarse) and (orientation:landscape) and (max-height:520px) and (max-width:1000px){
+ body.gd-on #gd-panel .gd-mobile-composer:not(.gd-omit){display:flex}
+ body.gd-on:not(.gd-paired) #sheld #send_form #leftSendForm{
+  flex:0 0 auto!important;flex-flow:column nowrap!important;width:auto!important;align-items:center
+ }
+ /* Only the composer row is nowrap. Keep attachments and quick replies on their own rows. */
+ body.gd-on.gd-paired #sheld #send_form #nonQRFormItems{
+  flex-flow:row nowrap!important;align-items:center!important;min-width:0;column-gap:3px
+ }
+ body.gd-on.gd-paired #sheld #send_form :is(#leftSendForm,#rightSendForm){
+  flex:0 0 auto!important;flex-flow:row nowrap!important;width:auto!important;max-width:none!important;
+  align-items:center!important;gap:2px;padding-inline:0
+ }
+ body.gd-on.gd-paired #sheld #send_form #send_textarea{
+  flex:1 1 0%!important;min-width:0!important;box-sizing:border-box;min-height:36px!important;padding:6px 5px!important;line-height:24px!important
+ }
+ body.gd-on.gd-paired #sheld #send_form #send_textarea:placeholder-shown:not(:focus){height:36px!important}
+}
+
+/* 素 — warm limestone, ink and brushed brass. */
+body.gd-on.gd-linen{
+ --gd-ink:#201f1b;--gd-type:#201f1b;--gd-muted:#625c51;--gd-secondary:#625c51;
+ --gd-gold:#191815;--gd-gold50:#19181550;--gd-hot:#735b36;--gd-back:#e9e6df;--gd-backbf:#e9e6dfbf;
+ --gd-paper:#f5f3ed;--gd-paperfa:#f5f3edfa;--gd-paperf2:#f5f3edf2;--gd-papere6:#f5f3ede6;--gd-paperd9:#f5f3edd9;
+ --gd-edge:#a2947b;--gd-edge-ui:#a2947b;--gd-edge4a:#8f7d5e4a;--gd-edgeaa:#8f7d5eaa;
+ --gd-edge60:#8f7d5e60;--gd-edge5e:#8f7d5e5e;--gd-edge73:#8f7d5e73;--gd-edge80:#8f7d5e80;
+ --gd-field:#ece9e1;--gd-fieldaa:#ece9e1aa;--gd-lift:#ded8ca;--gd-lift88:#c9bc9c55;
+ --gd-control:#faf9f6;--gd-check:#faf9f6;--gd-hover:#e6e2d8;--gd-select:#22211d;--gd-choice:#e4dfd3;--gd-choice-ink:#191815;
+ --gd-elevation:0 8px 26px #302c2314;--gd-info:#625947;
+ --gd-strip:linear-gradient(90deg,#e5e1d8,#eeece6 60%,#e9e6df);
+}
+body.gd-on.gd-linen{--gd-flower:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23e9e6df%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23a08b68%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2247%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2243%22%20stroke-dasharray%3D%221%204%22/%3E%3C/g%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23292822%22%20stroke-width%3D%221.6%22%3E%3Cpath%20transform%3D%22rotate%280%2060%2060%29%22%20d%3D%22M60%2054C34%2027%2065%2010%2068%2036Q69%2045%2060%2054Z%22/%3E%3Cpath%20transform%3D%22rotate%2845%2060%2060%29%22%20d%3D%22M60%2054C34%2027%2065%2010%2068%2036Q69%2045%2060%2054Z%22/%3E%3Cpath%20transform%3D%22rotate%2890%2060%2060%29%22%20d%3D%22M60%2054C34%2027%2065%2010%2068%2036Q69%2045%2060%2054Z%22/%3E%3Cpath%20transform%3D%22rotate%28135%2060%2060%29%22%20d%3D%22M60%2054C34%2027%2065%2010%2068%2036Q69%2045%2060%2054Z%22/%3E%3Cpath%20transform%3D%22rotate%28180%2060%2060%29%22%20d%3D%22M60%2054C34%2027%2065%2010%2068%2036Q69%2045%2060%2054Z%22/%3E%3Cpath%20transform%3D%22rotate%28225%2060%2060%29%22%20d%3D%22M60%2054C34%2027%2065%2010%2068%2036Q69%2045%2060%2054Z%22/%3E%3Cpath%20transform%3D%22rotate%28270%2060%2060%29%22%20d%3D%22M60%2054C34%2027%2065%2010%2068%2036Q69%2045%2060%2054Z%22/%3E%3Cpath%20transform%3D%22rotate%28315%2060%2060%29%22%20d%3D%22M60%2054C34%2027%2065%2010%2068%2036Q69%2045%2060%2054Z%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%225%22%20fill%3D%22%23a08b68%22/%3E%3C/svg%3E")}
+body.gd-on.gd-linen:not(.gd-glass) #gd-paper:before,body.gd-on.gd-linen #gd-paper:after{display:none}
+body.gd-on.gd-linen.gd-glass:not(.gd-reading-room) #gd-paper{--gd-tint:233,230,223}
+body.gd-on.gd-linen #gd-bar{border-bottom-color:var(--line)}
+body.gd-on.gd-linen #gd-panel,body.gd-on.gd-linen #gd-library .gd-shelf{box-shadow:var(--gd-elevation)}
+body.gd-on.gd-linen #gd-panel .gd-band,body.gd-on.gd-linen #gd-library h2,
+body.gd-on.gd-linen.gd-full-cap #gd-panel .gd-root-menu:before,
+body.gd-on.gd-linen.gd-wide-pages #gd-panel section:not(.gd-root-menu):before{
+ background:var(--gd-strip);box-shadow:inset 0 -1px var(--line)
+}
+body.gd-on.gd-linen.gd-full-cap #gd-panel .gd-root-menu>.gd-band,
+body.gd-on.gd-linen.gd-wide-pages #gd-panel section:not(.gd-root-menu)>.gd-band{background:transparent;box-shadow:none}
+body.gd-on.gd-linen #gd-panel .gd-row:hover{background:var(--gd-hover)}
+body.gd-on.gd-linen #gd-library .gd-go button[data-act=resume]{background:#201f1b;color:#f5f3ed;border-color:#201f1b}
+body.gd-on.gd-linen #gd-library .gd-wave i{background:#af9972}
+body.gd-on.gd-linen #gd-library .gd-wave .gd-you{background:#514c43}
+body.gd-on.gd-linen #gd-library :is(.gd-list,.gd-saves) button[aria-pressed=true]{color:var(--gd-hot)}
+body.gd-on.gd-linen #send_form:focus-within{border-color:#857251!important;box-shadow:0 0 0 1px var(--line)!important}
