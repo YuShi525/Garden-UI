@@ -1614,7 +1614,9 @@ body.gd-on>.zoomed_avatar[forChar]>.panelControlBar>.dragClose{
 #gd-library .gd-art canvas{animation:none}
 #gd-library .gd-wave[hidden]{display:none}
 #gd-library .gd-wave.gd-wave-note{height:auto;min-height:36px;background:none;font:normal .88em/1.65 var(--book);color:var(--gd-muted,currentColor);letter-spacing:.045em;text-align:center}
-.gd-on #send_textarea::placeholder{font-family:var(--book);letter-spacing:.04em}
+.gd-on #send_textarea::placeholder{font-family:inherit;letter-spacing:normal}
+/* Token Counter's label is a text node, so its icon matches :only-child. */
+body.gd-on:not(.gd-menu-icons) #extensionsMenu #token_counter > .fa-1.extensionsMenuExtensionButton{display:none!important}
 
 body.gd-on #gd-bar #gd-home{max-width:42vw;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}
 body.gd-on #gd-panel .gd-pref input[data-pref="bookTitle"]{width:62%!important;min-width:0;height:36px;cursor:text;padding:0 8px;font:inherit;color:var(--wine);background:transparent;border:1px solid var(--line);border-radius:7px}

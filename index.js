@@ -359,7 +359,7 @@ function gardenTabIcon(enabled){
  const old=document.querySelector('link[rel~="icon"]')
  const link=old||document.createElement('link')
  const before=['href','type','sizes'].map(k=>[k,link.getAttribute(k)])
- const url=new URL('./garden-ss.svg?v=187',import.meta.url).href
+ const url=new URL('./garden-ss.svg?v=188',import.meta.url).href
  if(!old)link.rel='icon'
  link.type='image/svg+xml';link.sizes='any';link.href=url
  if(!old)document.head.append(link)
@@ -372,7 +372,7 @@ function gardenTabIcon(enabled){
 function gardenPrompt(enabled){
  if(!enabled){restoreGardenPrompt?.();restoreGardenPrompt=null;return}
  if(!input||restoreGardenPrompt)return
- const cue='在花笺上，续写这一页…'
+ const cue='输入消息…'
  const sync=()=>{
    const ready=input.getAttribute('connected_text')
    if(ready&&input.placeholder===ready&&ready!==cue)input.placeholder=cue
