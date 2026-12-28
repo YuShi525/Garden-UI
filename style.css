@@ -2332,12 +2332,22 @@ body.gd-on #top-settings-holder #rm_api_block.gd-sheet button.gd-model-trigger::
  content:'';flex:none;width:8px;height:8px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)
 }
 body.gd-on #top-settings-holder #rm_api_block.gd-sheet button.gd-model-trigger:disabled{opacity:.55;cursor:default}
-@media(pointer:fine){
- body.gd-on.gd-blanc{--gd-highlight:#dce4ed}
- body.gd-on.gd-linen{--gd-highlight:#ddd6c9}
- body.gd-on:is(.gd-blanc,.gd-linen)::selection,
- body.gd-on:is(.gd-blanc,.gd-linen) :is(#gd-panel,#gd-library,#gd-bar,#sheld,.gd-sheet,.gd-picker,.select2-dropdown,.popup-content,#select_chat_popup,#send_form) ::selection,
- body.gd-on:is(.gd-blanc,.gd-linen) :is(#gd-panel,.gd-sheet,#send_form,#select_chat_popup,.popup-content) :is(input,textarea)::selection{
+body.gd-on.gd-blanc{--gd-highlight:#dce4ed}
+body.gd-on.gd-linen{--gd-highlight:#ddd6c9}
+body.gd-on:is(.gd-blanc,.gd-linen)::selection,
+body.gd-on:is(.gd-blanc,.gd-linen) :is(#gd-panel,#gd-library,#gd-bar,#sheld,.gd-sheet,.gd-picker,.select2-dropdown,.popup-content,#select_chat_popup,#send_form) ::selection,
+body.gd-on:is(.gd-blanc,.gd-linen) :is(#gd-panel,.gd-sheet,#send_form,#select_chat_popup,.popup-content) :is(input,textarea)::selection{
+ background-color:var(--gd-highlight)!important;color:#191919!important;text-shadow:none!important
+}
+
+/* Touch text controls use a light selection independent of the button accent. */
+@media(pointer:coarse){
+ body.gd-on:not(.gd-blanc,.gd-linen){
+  --gd-highlight:#f1cfd1
+ }
+ body.gd-on.gd-night{--gd-highlight:#bed3c3}
+ body.gd-on :is(#gd-panel,.gd-sheet,#send_form,#select_chat_popup,.popup-content,.gd-picker,.select2-dropdown) :is(input,textarea)::selection,
+ body.gd-on #sheld :is(#send_textarea,#curEditTextarea)::selection{
   background-color:var(--gd-highlight)!important;color:#191919!important;text-shadow:none!important
  }
 }
