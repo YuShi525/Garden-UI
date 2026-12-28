@@ -197,11 +197,13 @@ const sharedLook=['ink','quote','cn','en','roleSize','personaSize','width','size
 const hexColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
 const skinKey=k=>'garden-ui:look:v1:'+k
 function validHeader(v){return typeof v==='string'&&v.length<=400000&&/^data:image\/(webp|jpeg);base64,[a-z0-9+/]+=*$/i.test(v)}
+const homeWeights=new Map([[400,'常规'],[500,'中等'],[600,'半粗（默认）'],[700,'粗体']])
 const barSizes={leftSize:'左侧书名',middleSize:'中间日期与时间',rightSize:'右侧名称'}
 function cleanLook(data){
  const out={}
  for(const k of Object.keys(paintFields))if(hexColor(data?.[k]))out[k]=data[k]
  for(const k of Object.keys(barSizes))if(Number.isInteger(data?.[k])&&data[k]>=10&&data[k]<=28)out[k]=data[k]
+ if(homeWeights.has(data?.homeWeight))out.homeWeight=data.homeWeight
  if(Number.isInteger(data?.fade)&&data.fade>=0&&data.fade<=100)out.fade=data.fade
  if(['modern','book'].includes(data?.font))out.font=data.font
  if(['pink','green','white','pearl','mist','slate','blueFlower','blueStone','clear','custom'].includes(data?.art))out.art=data.art
@@ -230,6 +232,8 @@ function paintLook(look){
    if(look[key])b.style.setProperty('--gd-'+key,look[key]+'px')
    else b.style.removeProperty('--gd-'+key)
  }
+ if(look.homeWeight)b.style.setProperty('--gd-home-weight',String(look.homeWeight))
+ else b.style.removeProperty('--gd-home-weight')
  const fade=look.fade||0
  const preset={day:'pink',night:'green',linen:'white',blanc:'pearl'}
  b.dataset.gdTexture=fade===100?'clear':look.art||(fade?preset[gardenVariant]:gardenVariant==='blanc'?'pearl':'auto')
@@ -522,6 +526,22 @@ function preferences(sectionToOpen=''){
  fontSelect.value=look.font||'auto'
  fontSelect.onchange=()=>{if(fontSelect.value==='auto')delete look.font;else look.font=fontSelect.value;paintLook(look);saveLook()}
  fontLine.append('界面字体',fontSelect);host.append(fontLine)
+ const weightLine=document.createElement('label'),weightSelect=document.createElement('select')
+ weightLine.className='gd-row gd-pref';weightSelect.setAttribute('aria-label','主页按钮字重')
+ for(const [value,label] of homeWeights)weightSelect.add(new Option(label,String(value)))
+ weightSelect.value=String(look.homeWeight??600)
+ weightSelect.onchange=()=>{
+   const prior=look.homeWeight,value=Number(weightSelect.value)
+   if(value===600)delete look.homeWeight
+   else look.homeWeight=value
+   if(!saveLook()){
+     if(prior===undefined)delete look.homeWeight
+     else look.homeWeight=prior
+     weightSelect.value=String(prior??600)
+   }
+   paintLook(look)
+ }
+ weightLine.append('主页按钮字重',weightSelect);host.append(weightLine)
  option('wideHeader','设置页通栏纹理','checkbox','开启后，设置首页的中英文标题共用一张底图，顶部保留窄边。')
  option('widePages','子页通栏纹理','checkbox','同步应用到十个设置子页，独立于设置首页。')
  option('plainActions','简约文字操作栏','checkbox','操作按钮与加号去掉底框，关闭后恢复原样。')

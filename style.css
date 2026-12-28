@@ -213,7 +213,7 @@ body.gd-on #gd-library:not([hidden]){
 #gd-library h1{margin:20px 0 5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--wine);font:normal clamp(20px,2vw,32px) var(--book);letter-spacing:.08em}
 #gd-library .gd-sub{font:14px var(--book);color:var(--ink);margin-bottom:20px}
 #gd-library .gd-go{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
-#gd-library .gd-go button{background:var(--gd-papere6,#fbf3e9e6);border:1px solid var(--gd-edge80,#b68a7280);border-radius:9px;padding:11px clamp(8px,1vw,20px);font-size:15px}
+#gd-library .gd-go button{font-weight:var(--gd-home-weight,600);background:var(--gd-papere6,#fbf3e9e6);border:1px solid var(--gd-edge80,#b68a7280);border-radius:9px;padding:11px clamp(8px,1vw,20px);font-size:15px}
 #gd-library .gd-go button[data-act=resume]{background:var(--gd-lift,#f2dcd0);color:var(--gd-gold,#752c3e);border-color:#bc896c}
 @keyframes gdBar{from{transform:scaleY(.05)}}
 @keyframes gdBreathe{from{opacity:.66;transform:translateY(3px)}to{opacity:.84;transform:translateY(-3px)}}
