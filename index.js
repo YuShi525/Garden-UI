@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), b=document.body,demo=b.hasAttribute('data-garden-demo')
 if($('#gd-bar')||!$('#send_form'))return
 let gardenVariant='day'
-const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,roleSize:0,personaSize:0,bookTitle:'SILLY TAVERN',tabIcon:'classic',plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
+const basePrefs={loadingRing:true,pageHead:true,chatTitle:true,midFace:true,midName:true,roleSize:0,personaSize:0,bookTitle:'SILLY TAVERN',tabIcon:'classic',plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={roleSize:[10,36],personaSize:[10,36],width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
 const gardenNames={day:'花园·昼',night:'花园·夜',linen:'花园·素',blanc:'花园·白'}
@@ -187,11 +187,14 @@ const sharedLook=['ink','quote','cn','en','roleSize','personaSize','width','size
 const hexColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
 const skinKey=k=>'garden-ui:look:v1:'+k
 function validHeader(v){return typeof v==='string'&&v.length<=400000&&/^data:image\/(webp|jpeg);base64,[a-z0-9+/]+=*$/i.test(v)}
+const barSizes={leftSize:'左侧书名',middleSize:'中间日期与时间',rightSize:'右侧名称'}
 function cleanLook(data){
  const out={}
  for(const k of Object.keys(paintFields))if(hexColor(data?.[k]))out[k]=data[k]
+ for(const k of Object.keys(barSizes))if(Number.isInteger(data?.[k])&&data[k]>=10&&data[k]<=28)out[k]=data[k]
+ if(Number.isInteger(data?.fade)&&data.fade>=0&&data.fade<=100)out.fade=data.fade
  if(['modern','book'].includes(data?.font))out.font=data.font
- if(['pink','green','white','pearl','mist','slate','clear','custom'].includes(data?.art))out.art=data.art
+ if(['pink','green','white','pearl','mist','slate','blueFlower','blueStone','clear','custom'].includes(data?.art))out.art=data.art
  if(typeof data?.image==='string'&&data.image.length<=400000&&/^data:image\/(webp|jpeg);base64,[a-z0-9+/]+=*$/i.test(data.image))out.image=data.image
  if(Array.isArray(data?.images)&&data.images.length<=6&&data.images.every(validHeader))out.images=data.images.slice()
  if(out.image){out.images=[out.image];delete out.image}
@@ -210,10 +213,23 @@ function paintLook(look){
    if(look[k]){used.push(k);b.style.setProperty(prop,look[k])}
    else b.style.removeProperty(prop)
  }
- b.dataset.gdPaint=used.join(' ')
+ b.dataset.gdPaint=used.concat(Object.keys(barSizes).filter(k=>look[k])).join(' ')
  b.dataset.gdTitleTone=prefs.cn===defaults.cn?'auto':'custom'
  b.classList.toggle('gd-modern',look.font?look.font==='modern':gardenVariant==='blanc')
- b.dataset.gdTexture=look.art||(gardenVariant==='blanc'?'pearl':'auto')
+ for(const key of Object.keys(barSizes)){
+   if(look[key])b.style.setProperty('--gd-'+key,look[key]+'px')
+   else b.style.removeProperty('--gd-'+key)
+ }
+ const fade=look.fade||0
+ const preset={day:'pink',night:'green',linen:'white',blanc:'pearl'}
+ b.dataset.gdTexture=fade===100?'clear':look.art||(fade?preset[gardenVariant]:gardenVariant==='blanc'?'pearl':'auto')
+ if(fade&&fade<100&&look.art!=='clear'){
+   b.style.setProperty('--gd-art-alpha',String((100-fade)/100))
+   b.style.setProperty('--gd-fade',fade+'%')
+ }else{
+   b.style.removeProperty('--gd-art-alpha')
+   b.style.removeProperty('--gd-fade')
+ }
  if(look.art==='custom')b.style.setProperty('--gd-local-image','url("'+look.images[look.slot||0]+'")')
  else b.style.removeProperty('--gd-local-image')
 }
@@ -269,6 +285,13 @@ palette()
 function commitPref(k,v){
  prefs[k]=v;palette()
  if(k==='tabIcon')gardenTabIcon(active)
+ if(k==='loadingRing'&&gardenVariant){
+   const c=window.SillyTavern?.getContext?.()
+   if(c?.powerUserSettings){
+     installGardenSplash(c,gardenVariant)
+     c.saveSettingsDebounced?.()
+   }
+ }
  try{localStorage.setItem(profiles[gardenVariant||'day'].key,JSON.stringify(prefs))}catch{}
  if(['quality','first','offscreen','rotate','release','scripts'].includes(k))b.dispatchEvent(new CustomEvent(settingsEvent,{detail:k}))
 }
@@ -333,18 +356,37 @@ function preferences(sectionToOpen=''){
    file.click()
  }
  function stillHere(){return host.isConnected&&profile===profiles[gardenVariant]&&page===9}
+ function lookSlider(key,label){
+   const fade=key==='fade',field=document.createElement('label'),slider=document.createElement('input'),out=document.createElement('output')
+   field.className='gd-slider';slider.type='range'
+   // Leftmost font step restores the original responsive rules.
+   slider.min=fade?0:9;slider.max=fade?100:28;slider.value=look[key]??slider.min
+   slider.setAttribute('aria-label',label)
+   function display(){
+     out.textContent=fade?slider.value+'%':slider.value==='9'?'自动':slider.value+' px'
+     slider.setAttribute('aria-valuetext',out.textContent)
+   }
+   slider.oninput=()=>{
+     if(slider.value===slider.min)delete look[key]
+     else look[key]=Number(slider.value)
+     display();paintLook(look)
+   }
+   slider.onchange=()=>{slider.oninput();saveLook()}
+   display();field.append(label,out,slider);host.append(field)
+ }
  function artwork(){
    lookSection('标题底图')
    const line=document.createElement('label'),select=document.createElement('select'),preview=document.createElement('div')
    line.className='gd-row gd-pref';select.setAttribute('aria-label','标题底图')
    function sync(){
      select.replaceChildren()
-     for(const [v,label] of [['auto','跟随主题'],['pink','粉色石纹'],['green','绿色石纹'],['white','暖白'],['pearl','珍珠灰'],['mist','雾蓝织纹'],['slate','暮蓝炭纹'],['clear','透明']])select.add(new Option(label,v))
+     for(const [v,label] of [['auto','跟随主题'],['pink','粉色石纹'],['green','绿色石纹'],['white','暖白'],['pearl','珍珠灰'],['mist','雾蓝织纹'],['slate','暮蓝炭纹'],['blueFlower','雾蓝花饰石纹'],['blueStone','雾蓝素石纹'],['clear','透明']])select.add(new Option(label,v))
      look.images?.forEach((_,i)=>select.add(new Option('我的图片 '+(i+1),String(i))))
      select.value=look.art==='custom'?String(look.slot||0):look.art||'auto'
    }
    sync();line.append('底图样式',select);host.append(line)
    preview.className='gd-art-sample';preview.textContent='标题预览';host.append(preview)
+   lookSlider('fade','底图透明度')
    function editArt(fn){
      const prior={...look}
      fn()
@@ -484,6 +526,7 @@ function preferences(sectionToOpen=''){
    b.classList.toggle('gd-paired',paired)
    try{localStorage.setItem(composerKey,mobile.value)}catch{}
  }
+ option('loadingRing','启动加载圆环','checkbox','下次加载时生效。使用花园默认启动样式时显示，跟随当前主题保存。')
  option('menuIcons','输入栏菜单图标','checkbox','显示聊天菜单和魔法棒菜单中的图标。')
  host.insertAdjacentHTML('beforeend','<div class="gd-band">正文排版</div>')
  const autoValues=()=>({width:Math.round((innerWidth<=680 ? .96:innerWidth<=1260?Math.min(760/innerWidth,.88):Math.min(810/innerWidth,.54))*100),size:innerWidth<=680?16:17,roleSize:18,personaSize:18,spacing:198})
@@ -525,6 +568,9 @@ function preferences(sectionToOpen=''){
  const cn=option('cn','中文标题','color'),en=option('en','英文标题','color')
  row('恢复标题原色','↺',()=>{for(const input of [cn,en]){const k=input.dataset.pref;input.value=defaults[k];commitPref(k,defaults[k])}})
  lookSection('顶栏配色');colors('bar left middle right menu')
+ lookSection('顶栏字号')
+ for(const [key,label] of Object.entries(barSizes))lookSlider(key,label)
+ host.insertAdjacentHTML('beforeend','<p class="gd-note">滑到最左恢复自动字号。窄屏会按原布局隐藏日期或右侧名称。</p>')
  lookSection('界面配色');colors('back panel popup type muted accent line control hover')
  lookSection('书房与聊天配色');colors('shelf userWave botWave chat divider send input icons')
  artwork();schemes()
@@ -1604,7 +1650,7 @@ if(demo){
 // Garden frontispiece. Keep ST's original welcome entries as the source of truth.
 // ST loads custom CSS before extensions. Paint only the native startup overlay;
 // its own opacity transition and cleanup remain in charge of the handoff.
-function gardenSplashCSS(variant){
+function gardenSplashCSS(variant,ring=profiles[variant].prefs.loadingRing){
  return `/* garden-ui:${variant} */
 /* ST wordmark startup v2 - begin */
 html body > #preloader{
@@ -1650,11 +1696,26 @@ body > #preloader:has(~ dialog.popup #loader.splash-screen:is([style*="opacity: 
 @media(prefers-reduced-motion:reduce){
  html body > #preloader{transition:none}
 }
-/* ST wordmark startup v2 - end */`
+/* ST wordmark startup v2 - end */`+(ring?`
+/* Garden loading ring. Keep the wordmark and its fine rule. */
+@media(prefers-reduced-motion:no-preference){
+ html body > #preloader{
+   background:#e9e6df linear-gradient(90deg,transparent,#88745a,transparent) center calc(50% + clamp(23px,6vw,32px)) / clamp(68px,23vw,124px) 1px no-repeat!important
+ }
+ html body > #preloader::after{
+   box-sizing:border-box;width:18px;height:18px;margin-top:clamp(42px,10vw,54px);
+   border:1.5px solid #88745a40;border-top-color:#705f4a;border-radius:50%;
+   background:none;transform-origin:center;animation:gdBootSpin .95s linear infinite
+ }
 }
-// Only migrate unmodified 0.19.1 generated CSS. Never replace hand-edited blocks.
+@keyframes gdBootSpin{
+ from{transform:translateX(-50%) rotate(0)}
+ to{transform:translateX(-50%) rotate(360deg)}
+}`:'')
+}
+// Only migrate unmodified generated CSS. Never replace hand-edited blocks.
 function managedSplash(text,variant){
- if(!text||text==='/* garden-ui:'+variant+' */'||text===gardenSplashCSS(variant))return true
+ if(!text||text==='/* garden-ui:'+variant+' */'||text===gardenSplashCSS(variant,true)||text===gardenSplashCSS(variant,false))return true
  if(['linen','blanc'].includes(variant)||!text.includes('/* gd-splash-v1 */'))return false
  let sum=0
  for(const ch of text)sum=(Math.imul(31,sum)+ch.charCodeAt(0))|0
@@ -1665,6 +1726,9 @@ function installGardenSplash(c,variant){
  // Upgrade only our own presets. Preserve hand-edited CSS and the native off switch.
  if(prior.trim()!==css&&managedSplash(prior.trim(),variant)){
    pu.custom_css=css
+   for(const style of [$('#custom-style'),$('#gd-boot-style')]){
+     if(style&&style.textContent.trim()===prior.trim())style.textContent=css
+   }
    const editor=$('#customCSS')
    if(editor&&(editor.value||'').trim()===prior.trim())editor.value=css
  }

@@ -2144,13 +2144,10 @@ body.gd-on[data-gd-texture=green]{--gd-strip:linear-gradient(#102b1bd9,#102b1bd9
 body.gd-on[data-gd-texture=white]{--gd-strip:linear-gradient(90deg,#e5e1d8,#eeece6 60%,#e9e6df)}
 body.gd-on[data-gd-texture=custom]{--gd-strip:var(--gd-local-image)}
 body.gd-on[data-gd-texture]:not([data-gd-texture=auto]){--folio-art:var(--gd-strip)}
-body.gd-on:not([data-gd-texture=auto]) #gd-panel .gd-band,
-body.gd-on:not([data-gd-texture=auto]) #gd-library h2,
 body.gd-on.gd-full-cap:not([data-gd-texture=auto]) #gd-panel .gd-root-menu:before,
 body.gd-on.gd-wide-pages:not([data-gd-texture=auto]) #gd-panel section:not(.gd-root-menu):before{
  background:var(--gd-strip) center/cover!important;filter:none;opacity:1
 }
-body.gd-on:not([data-gd-texture=auto]) :is(#gd-panel .gd-band,#gd-library h2)::before{display:none}
 body.gd-on.gd-full-cap:not([data-gd-texture=auto]) #gd-panel .gd-root-menu>.gd-band,
 body.gd-on.gd-wide-pages:not([data-gd-texture=auto]) #gd-panel section:not(.gd-root-menu)>.gd-band{background:transparent!important}
 body.gd-on[data-gd-paint~="bar"] #gd-bar{background:var(--gd-paint-bar)!important}
@@ -2256,3 +2253,37 @@ body.gd-on[data-gd-texture=slate] dialog.popup.gd-folio>.popup-body::before{colo
 body.gd-on[data-gd-texture=slate] #gd-library h2 :is(button,.gd-total),
 body.gd-on.gd-full-cap[data-gd-texture=slate] #gd-panel .gd-root-menu>.gd-cap,
 body.gd-on.gd-wide-pages[data-gd-texture=slate] #gd-panel section:not(.gd-root-menu)>.gd-cap{color:#d1dce1!important}
+
+/* 1.0.1 — keep the breakpoints and the native size of each unset label. */
+body.gd-on[data-gd-paint~="leftSize"] #gd-bar #gd-home{font-size:var(--gd-leftSize)!important}
+body.gd-on[data-gd-paint~="middleSize"] #gd-bar>span{font-size:var(--gd-middleSize)!important;max-width:26vw;overflow:hidden;text-overflow:ellipsis}
+body.gd-on[data-gd-paint~="rightSize"] #gd-bar>small{font-size:var(--gd-rightSize)!important}
+
+body.gd-on[data-gd-texture=blueFlower]{--gd-stone:url(blue-flower.webp);--gd-strip:var(--gd-stone)}
+body.gd-on[data-gd-texture=blueStone]{--gd-stone:url(blue-stone.webp);--gd-strip:var(--gd-stone)}
+body.gd-on.gd-night:is([data-gd-texture=blueFlower],[data-gd-texture=blueStone]){
+ --gd-strip:linear-gradient(#112638aa,#112638aa),var(--gd-stone)
+}
+/* Place the art behind the label. Wide headings already have a separate layer. */
+body.gd-on:not([data-gd-texture=auto]) :is(#gd-panel .gd-band,#gd-panel .gd-art-sample,#gd-library h2){
+ position:relative;isolation:isolate;background:transparent!important
+}
+body.gd-on:not([data-gd-texture=auto]) :is(#gd-panel .gd-band,#gd-panel .gd-art-sample,#gd-library h2)::before{
+ content:'';display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;
+ border-radius:inherit;filter:none;background:var(--gd-strip) center/cover;opacity:var(--gd-art-alpha,1)
+}
+body.gd-on.gd-full-cap:not([data-gd-texture=auto]) #gd-panel .gd-root-menu>.gd-band::before,
+body.gd-on.gd-wide-pages:not([data-gd-texture=auto]) #gd-panel section:not(.gd-root-menu)>.gd-band::before{display:none}
+body.gd-on.gd-full-cap:not([data-gd-texture=auto]) #gd-panel .gd-root-menu:before,
+body.gd-on.gd-wide-pages:not([data-gd-texture=auto]) #gd-panel section:not(.gd-root-menu):before{opacity:var(--gd-art-alpha,1)}
+/* Some popup headings are generated text, so composite onto the popup paper. */
+body.gd-on[data-gd-texture]:not([data-gd-texture=auto]){
+ --gd-veil:color-mix(in srgb,var(--gd-paint-popup,var(--gd-paper,#fff5ed)) var(--gd-fade,0%),transparent);
+ --folio-art:linear-gradient(var(--gd-veil),var(--gd-veil)),var(--gd-strip)
+}
+body.gd-on:not([data-gd-texture=auto]) dialog.popup :is(.popup-content>h3:first-child,.popup-content>div>h3:first-child,.extensions_info h3){
+ background:var(--folio-art) center/cover
+}
+body.gd-on[data-gd-texture=slate][data-gd-title-tone=auto]{
+ --gd-slate-text:color-mix(in srgb,var(--gd-cn) var(--gd-fade,0%),#b0c8d6)
+}
