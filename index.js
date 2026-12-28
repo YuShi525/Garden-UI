@@ -174,7 +174,74 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',e=>{if(actionTray&&e.key==='Escape'){dismissTray();e.stopPropagation()}},true)
 $('#chat')?.addEventListener('scroll',dismissTray,{passive:true})
 window.addEventListener('resize',dismissTray)
+// Local visual overrides. Never import CSS, native settings or extension switches.
+const paintFields={
+ bar:['顶栏底色','paper'],left:['左侧 · 书名','en'],middle:['中间 · 日期和时间','en'],right:['右侧 · 角色名','en'],menu:['菜单图标','wine'],
+ back:['页面底色','back'],shelf:['书房侧栏','paper'],panel:['设置面板','paper'],popup:['弹窗与菜单','paper'],
+ type:['界面文字','ink'],muted:['次要文字','muted'],accent:['强调色与操作','wine'],line:['分隔线','edge'],control:['控件底色','control'],hover:['悬停与选中','hover'],
+ chat:['阅读区底色','back'],send:['输入框底色','paper'],input:['输入文字','ink'],icons:['输入栏按钮','wine'],divider:['消息分隔花与线','wine'],
+ role:['角色名字颜色','wine'],persona:['人设名字颜色','wine'],userWave:['书房 · 人设波形','#b66978'],botWave:['书房 · 角色波形','#c6995d']
+}
+const sharedLook=['ink','quote','cn','en','roleSize','personaSize','width','size','spacing','wideHeader','widePages','midFace','midName','pageHead','chatTitle','bookTitle','glass','blur','wash','paper','plainActions','softFields','menuIcons']
+const hexColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
+const skinKey=k=>'garden-ui:look:v1:'+k
+function cleanLook(data){
+ const out={}
+ for(const k of Object.keys(paintFields))if(hexColor(data?.[k]))out[k]=data[k]
+ if(['pink','green','white','custom'].includes(data?.art))out.art=data.art
+ if(typeof data?.image==='string'&&data.image.length<=400000&&/^data:image\/(webp|jpeg);base64,[a-z0-9+/]+=*$/i.test(data.image))out.image=data.image
+ if(out.art==='custom'&&!out.image)delete out.art
+ return out
+}
+for(const [k,p] of Object.entries(profiles)){
+ p.look={}
+ try{p.look=cleanLook(JSON.parse(localStorage.getItem(skinKey(k))))}catch{}
+}
+function paintLook(look){
+ const used=[]
+ for(const k of Object.keys(paintFields)){
+   const prop='--gd-paint-'+k
+   if(look[k]){used.push(k);b.style.setProperty(prop,look[k])}
+   else b.style.removeProperty(prop)
+ }
+ b.dataset.gdPaint=used.join(' ')
+ b.dataset.gdTexture=look.art||'auto'
+ if(look.art==='custom')b.style.setProperty('--gd-local-image','url("'+look.image+'")')
+ else b.style.removeProperty('--gd-local-image')
+}
+function readTypography(data){
+ const result={}
+ for(const k of sharedLook){
+   const v=data?.[k]
+   if(v===undefined)continue
+   const valid=limits[k]?Number.isInteger(v)&&(v===defaults[k]||v>=limits[k][0]&&v<=limits[k][1]):
+     k==='bookTitle'?typeof v==='string'&&v.trim()&&v.length<=60:
+     typeof defaults[k]==='boolean'?typeof v==='boolean':hexColor(v)
+   if(!valid)throw Error('方案中的排版数值无效')
+   result[k]=v
+ }
+ return result
+}
+async function headerImage(file){
+ if(!/^image\/(jpeg|webp|png)$/i.test(file.type)||file.size>8*1024*1024)throw Error('请选择 8 MB 以内的 JPG、PNG 或 WebP')
+ const img=new Image(),url=URL.createObjectURL(file)
+ try{
+   img.src=url;await img.decode()
+   if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>24000000)throw Error('图片过大，请先裁剪')
+   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+   const scale=Math.min(1,1440/img.naturalWidth,900/img.naturalHeight)
+   canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+   ctx.drawImage(img,0,0,canvas.width,canvas.height)
+   for(const q of [.88,.7,.48]){
+     let value=canvas.toDataURL('image/webp',q)
+     if(!value.startsWith('data:image/webp;'))value=canvas.toDataURL('image/jpeg',q)
+     if(value.length<=400000)return value
+   }
+   throw Error('图片细节过多，请裁剪后重试')
+ }finally{URL.revokeObjectURL(url)}
+}
 function palette(){
+ paintLook(profiles[gardenVariant||'day'].look)
  chapters()
  b.style.setProperty('--gd-cn',prefs.cn);b.style.setProperty('--gd-en',prefs.en)
  typeset()
@@ -197,11 +264,128 @@ function commitPref(k,v){
  try{localStorage.setItem(profiles[gardenVariant||'day'].key,JSON.stringify(prefs))}catch{}
  if(['quality','first','offscreen','rotate','release','scripts'].includes(k))b.dispatchEvent(new CustomEvent(settingsEvent,{detail:k}))
 }
-function preferences(){
+function preferences(sectionToOpen=''){
  detach();page=9
  panel.innerHTML='<section><div class="gd-cap"><button aria-label="返回设置">‹</button>PERFORMANCE</div><div class="gd-band">性能管理</div></section>'
  panel.querySelector('button').onclick=()=>show(-1)
  const host=panel.firstChild
+ const variant=gardenVariant||'day',profile=profiles[variant],look=profile.look
+ const notify=(msg,error=false)=>{
+   if(window.toastr)window.toastr[error?'error':'info'](msg,undefined,{escapeHtml:true})
+   else window.alert(msg)
+ }
+ function saveLook(){
+   try{localStorage.setItem(skinKey(variant),JSON.stringify(look));return true}
+   catch{notify('浏览器空间不足，当前外观未保存。请先导出方案。',true);return false}
+ }
+ function lookSection(title){
+   const h=document.createElement('div');h.className='gd-band';h.textContent=title;host.append(h)
+ }
+ const styleNow=getComputedStyle(b),baseValues=new Map()
+ function fallback(key){
+   if(key==='en')return prefs.en
+   if(key==='wine'&&look.accent)return look.accent
+   if(!baseValues.has(key))baseValues.set(key,styleNow.getPropertyValue(key==='wine'?'--wine':'--gd-'+key).trim())
+   const raw=baseValues.get(key)
+   return hexColor(raw)?raw:({ink:'#392b25',back:'#fff3ec',paper:'#f4eade',muted:'#755f51',edge:'#bf9d84',wine:'#782337'})[key]||key
+ }
+ function colors(keys){
+   for(const k of keys.split(' ')){
+     const [name,base]=paintFields[k],line=document.createElement('div'),swatch=document.createElement('input'),hex=document.createElement('input'),reset=document.createElement('button')
+     line.className='gd-row gd-pref gd-color-row'
+     swatch.type='color';swatch.setAttribute('aria-label',name)
+     hex.type='text';hex.maxLength=7;hex.spellcheck=false;hex.setAttribute('aria-label',name+' 色值')
+     reset.type='button';reset.textContent='↺';reset.setAttribute('aria-label','恢复'+name)
+     function refresh(){
+       swatch.value=look[k]||fallback(base);hex.value=look[k]||'';hex.placeholder='跟随'
+       reset.disabled=!look[k]
+     }
+     function update(v){
+       if(v)look[k]=v;else delete look[k]
+       paintLook(look);saveLook();refresh()
+     }
+     swatch.oninput=()=>{hex.value=swatch.value;b.style.setProperty('--gd-paint-'+k,swatch.value);b.dataset.gdPaint=Array.from(new Set([...Object.keys(look),k])).join(' ')}
+     swatch.onchange=()=>update(swatch.value)
+     hex.onchange=()=>{
+       const v=hex.value.trim().replace(/^#?/,'#')
+       if(v==='#')update('')
+       else if(hexColor(v))update(v)
+       else{notify('请输入六位色值，例如 #82705A',true);refresh();paintLook(look)}
+     }
+     hex.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hex.blur()}}
+     reset.onclick=()=>update('');refresh();line.append(name,hex,swatch,reset);host.append(line)
+   }
+ }
+ function pickFile(accept,run){
+   const file=document.createElement('input');file.type='file';file.accept=accept
+   file.onchange=async()=>{
+     if(!file.files[0])return
+     try{await run(file.files[0])}catch(err){notify(err.message||'无法读取文件',true)}
+   }
+   file.click()
+ }
+ function stillHere(){return host.isConnected&&profile===profiles[gardenVariant]&&page===9}
+ function artwork(){
+   lookSection('标题底图')
+   const line=document.createElement('label'),select=document.createElement('select'),preview=document.createElement('div')
+   line.className='gd-row gd-pref';select.setAttribute('aria-label','标题底图')
+   for(const [v,label] of [['auto','跟随主题'],['pink','粉色石纹'],['green','绿色石纹'],['white','暖白'],['custom','我的图片']])select.add(new Option(label,v))
+   const sync=()=>{select.options[4].disabled=!look.image;select.value=look.art||'auto'}
+   sync();line.append('底图样式',select);host.append(line)
+   preview.className='gd-art-sample';preview.textContent='标题预览';host.append(preview)
+   select.onchange=()=>{if(select.value==='auto')delete look.art;else look.art=select.value;paintLook(look);saveLook()}
+   row('选择本地图片','更换',()=>pickFile('image/png,image/webp,image/jpeg',async file=>{
+     const image=await headerImage(file)
+     if(!stillHere())return
+     Object.assign(look,{image,art:'custom'});sync();paintLook(look);saveLook()
+   }))
+   row('移除本地图片','清除',()=>{
+     delete look.image;if(look.art==='custom')delete look.art
+     sync();paintLook(look);saveLook()
+   })
+   const note=document.createElement('p');note.className='gd-note';note.textContent='建议使用横向图片，按标题区域居中裁切。图片压缩后仅保存在当前浏览器，导出方案会包含图片。';host.append(note)
+ }
+ function schemes(){
+   lookSection('外观方案')
+   const snapshot=()=>({format:'garden-look-1',look:{...look},text:Object.fromEntries(sharedLook.map(k=>[k,prefs[k]]))})
+   function replace(next,text){
+     const prior=snapshot()
+     const assign=(p,t)=>{for(const k of Object.keys(look))delete look[k];Object.assign(look,p);Object.assign(prefs,t)}
+     assign(next,text)
+     try{
+       localStorage.setItem(profile.key,JSON.stringify(prefs))
+       localStorage.setItem(skinKey(variant),JSON.stringify(look))
+     }catch{
+       assign(prior.look,prior.text)
+       try{localStorage.setItem(profile.key,JSON.stringify(prefs))}catch{}
+       throw Error('无法保存方案，请检查浏览器存储空间')
+     }
+     palette();preferences('外观方案')
+   }
+   row('导出当前外观','保存',()=>{
+     const link=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}))
+     link.href=url;link.download=gardenNames[variant]+'-外观.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+   })
+   row('导入外观方案','选择文件',()=>pickFile('.json,application/json',async file=>{
+     if(file.size>550000)throw Error('方案文件过大')
+     let doc
+     try{doc=JSON.parse(await file.text())}catch{throw Error('无法读取外观方案，请选择有效的 JSON 文件')}
+     if(doc?.format!=='garden-look-1'||!doc.look||!doc.text)throw Error('请选择花园 UI 导出的外观方案')
+     const next=cleanLook(doc.look),text=readTypography(doc.text)
+     if(!Object.keys(text).length||Object.keys(doc.look).some(k=>!Object.hasOwn(next,k)))throw Error('方案颜色或底图格式无效')
+     if(next.image){
+       const [type,bytes]=next.image.split(',')
+       next.image=await headerImage(new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],{type:type.slice(5,-7)}))
+     }
+     if(stillHere()&&confirm('将覆盖「'+gardenNames[variant]+'」当前外观。已导出要保留的方案吗？'))replace(next,text)
+   }))
+   row('恢复当前主题外观','恢复',()=>{
+     if(confirm('恢复「'+gardenNames[variant]+'」的颜色、底图和排版？自定义图片将移除。')){
+       try{replace({},Object.fromEntries(sharedLook.map(k=>[k,defaults[k]])))}catch(err){notify(err.message,true)}
+     }
+   })
+   const hint=document.createElement('p');hint.className='gd-note';hint.textContent='当前主题自动保存。可导出多份方案，也可切换到另一主题后导入。仅替换外观与排版，保留性能、手机输入栏布局和酒馆数据。';host.append(hint)
+ }
  function option(k,name,type='checkbox',note=''){
    const lang=k
 
@@ -282,9 +466,11 @@ function preferences(){
    slider.onchange=()=>{commitPref(key,Number(slider.value));display()}
    display();field.append(name,out,slider);host.append(field)
  }
+ colors('role persona')
  option('ink','普通文字','color');option('quote','引号文字','color')
  row('恢复正文默认值','↺',()=>{
    const pos=panel.scrollTop
+   delete look.role;delete look.persona;saveLook()
    for(const k of ['width','size','roleSize','personaSize','spacing','ink','quote'])commitPref(k,defaults[k])
    preferences();panel.querySelectorAll('.gd-section-link')[1]?.click();panel.scrollTop=pos
  })
@@ -302,6 +488,10 @@ function preferences(){
  title.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();title.blur()}}
  const cn=option('cn','中文标题','color'),en=option('en','英文标题','color')
  row('恢复标题原色','↺',()=>{for(const input of [cn,en]){const k=input.dataset.pref;input.value=defaults[k];commitPref(k,defaults[k])}})
+ lookSection('顶栏配色');colors('bar left middle right menu')
+ lookSection('界面配色');colors('back panel popup type muted accent line control hover')
+ lookSection('书房与聊天配色');colors('shelf userWave botWave chat divider send input icons')
+ artwork();schemes()
  host.insertAdjacentHTML('beforeend','<div class="gd-band">性能管理</div>')
  option('quality','画面模式','select','精致保留细腻花瓣和高清封面。均衡降低帧率。轻盈停用花瓣、视差和角色预读。')
  option('first','进聊天优先显示末屏')
@@ -336,7 +526,7 @@ function preferences(){
    back.setAttribute('aria-label',active?'返回分类':'返回设置')
    panel.scrollTop=0
  }
- openSection('')
+ openSection(groups.has(sectionToOpen)?sectionToOpen:'')
 }
 const icons=['M3 6h5m4 0h9M3 12h12m4 0h2M3 18h3m4 0h11M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0','M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3','M2 8V5h11v3M7.5 5v14m-3 0h6M15 11h7m-7 4h7m-7 4h7','M2 4q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 5v15','M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 20q0-7 8-7t8 7z','M2 4h20v16H2zM2 17l7-7 6 6 3-3 4 4M18 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0','M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10','M9 5H2v16h20V5h-7M10 2h4v5h-4zM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 18q4-6 8 0','M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20q0-6 7-6t7 6zM16 5a3 3 0 1 1 0 6m1 3q6 0 6 6h-5']
 const names='参数 接口 格式 世界书 用户 背景 扩展 人设 角色'.split(' '),refs=['#leftNavDrawerIcon','#API-status-top','.drawer-icon.fa-font','#WIDrawerIcon','.drawer-icon.fa-user-cog','.drawer-icon.fa-panorama','.drawer-icon.fa-cubes','.drawer-icon.fa-face-smile','#rightNavDrawerIcon']

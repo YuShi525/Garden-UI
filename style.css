@@ -2131,3 +2131,53 @@ body.gd-on.gd-linen #gd-library .gd-wave i{background:#af9972}
 body.gd-on.gd-linen #gd-library .gd-wave .gd-you{background:#514c43}
 body.gd-on.gd-linen #gd-library :is(.gd-list,.gd-saves) button[aria-pressed=true]{color:var(--gd-hot)}
 body.gd-on.gd-linen #send_form:focus-within{border-color:#857251!important;box-shadow:0 0 0 1px var(--line)!important}
+
+/* 0.24 / Per-theme visual overrides. No selectors inside message content. */
+#gd-panel .gd-color-row{gap:6px;font-size:14px}
+#gd-panel .gd-color-row input[type=text]{margin-left:auto;width:76px;min-width:0;font:13px monospace;color:inherit;text-align:right;background:none;border:0;padding:0;user-select:text}
+#gd-panel .gd-color-row input[type=color]{margin:0;width:34px;min-width:0}
+#gd-panel .gd-color-row button{width:30px;min-height:38px;color:var(--wine);font-size:17px}
+#gd-panel .gd-color-row button:disabled{opacity:.28}
+#gd-panel .gd-art-sample{width:84%;margin:12px auto;padding:14px 6%;font:20px/1.4 var(--book);color:var(--gd-cn);background:var(--gd-strip) center/cover}
+body.gd-on[data-gd-texture=pink]{--gd-strip:linear-gradient(#fff4eb40,#fff4eb40),url(rose.webp)}
+body.gd-on[data-gd-texture=green]{--gd-strip:linear-gradient(#102b1bd9,#102b1bd9),url(rose.webp)}
+body.gd-on[data-gd-texture=white]{--gd-strip:linear-gradient(90deg,#e5e1d8,#eeece6 60%,#e9e6df)}
+body.gd-on[data-gd-texture=custom]{--gd-strip:var(--gd-local-image)}
+body.gd-on[data-gd-texture]:not([data-gd-texture=auto]){--folio-art:var(--gd-strip)}
+body.gd-on:not([data-gd-texture=auto]) #gd-panel .gd-band,
+body.gd-on:not([data-gd-texture=auto]) #gd-library h2,
+body.gd-on.gd-full-cap:not([data-gd-texture=auto]) #gd-panel .gd-root-menu:before,
+body.gd-on.gd-wide-pages:not([data-gd-texture=auto]) #gd-panel section:not(.gd-root-menu):before{
+ background:var(--gd-strip) center/cover!important;filter:none;opacity:1
+}
+body.gd-on:not([data-gd-texture=auto]) :is(#gd-panel .gd-band,#gd-library h2)::before{display:none}
+body.gd-on.gd-full-cap:not([data-gd-texture=auto]) #gd-panel .gd-root-menu>.gd-band,
+body.gd-on.gd-wide-pages:not([data-gd-texture=auto]) #gd-panel section:not(.gd-root-menu)>.gd-band{background:transparent!important}
+body.gd-on[data-gd-paint~="bar"] #gd-bar{background:var(--gd-paint-bar)!important}
+body.gd-on[data-gd-paint~="left"] #gd-bar #gd-home{color:var(--gd-paint-left)!important}
+body.gd-on[data-gd-paint~="middle"] #gd-bar>span{color:var(--gd-paint-middle)!important}
+body.gd-on[data-gd-paint~="right"] #gd-bar>small{color:var(--gd-paint-right)!important}
+body.gd-on[data-gd-paint~="menu"] #gd-bar #gd-toggle{color:var(--gd-paint-menu)!important}
+body.gd-on[data-gd-paint~="back"] {--gd-back:var(--gd-paint-back)!important}
+body.gd-on[data-gd-paint~="shelf"] #gd-library .gd-shelf{background:var(--gd-paint-shelf)!important}
+body.gd-on[data-gd-paint~="panel"] :is(#gd-panel,#top-settings-holder .drawer-content.gd-sheet){background:var(--gd-paint-panel)!important}
+body.gd-on[data-gd-paint~="popup"] :is(#options,#extensionsMenu,.gd-picker,.select2-dropdown,.popper-modal,#select_chat_popup,#floatingPrompt,#cfgConfig,#character_popup,#completion_prompt_manager_popup,#logprobsViewer,dialog.popup:not(.transparent_dialogue_popup):not(:has(iframe,.img_enlarged_container,#loader))){background:var(--gd-paint-popup)!important}
+body.gd-on[data-gd-paint~="type"] {--gd-ink:var(--gd-paint-type)!important;--gd-type:var(--gd-paint-type)!important}
+body.gd-on[data-gd-paint~="muted"] {--gd-muted:var(--gd-paint-muted)!important;--gd-secondary:var(--gd-paint-muted)!important}
+body.gd-on[data-gd-paint~="accent"] {--wine:var(--gd-paint-accent)!important;--gd-gold:var(--gd-paint-accent)!important;--gd-select:var(--gd-paint-accent)!important}
+body.gd-on[data-gd-paint~="line"] {--line:var(--gd-paint-line)!important;--gd-rule:var(--gd-paint-line)!important}
+body.gd-on[data-gd-paint~="control"] {--gd-control:var(--gd-paint-control)!important;--gd-field:var(--gd-paint-control)!important}
+body.gd-on[data-gd-paint~="hover"] {--gd-hover:var(--gd-paint-hover)!important;--gd-choice:var(--gd-paint-hover)!important}
+body.gd-on[data-gd-paint~="chat"] #sheld #chat{background:var(--gd-paint-chat)!important}
+body.gd-on[data-gd-paint~="send"] #sheld #send_form{background:var(--gd-paint-send)!important}
+body.gd-on[data-gd-paint~="input"] #sheld #send_form #send_textarea{color:var(--gd-paint-input)!important}
+body.gd-on[data-gd-paint~="icons"] #sheld #send_form :is(#options_button,#extensionsMenuButton,#send_but,#mes_stop){background:var(--gd-paint-icons)!important}
+body.gd-on[data-gd-paint~="divider"] #chat>.mes>.gd-floret{color:var(--gd-paint-divider)!important}
+body.gd-on[data-gd-paint~="role"] #chat>.mes[is_user="false"]:not([is_system="true"])>.mes_block>.ch_name .name_text{color:var(--gd-paint-role)!important}
+body.gd-on[data-gd-paint~="persona"] #chat>.mes[is_user="true"]>.mes_block>.ch_name .name_text{color:var(--gd-paint-persona)!important}
+body.gd-on[data-gd-paint~="userWave"] #gd-library .gd-wave i.gd-you{background:var(--gd-paint-userWave)!important}
+body.gd-on[data-gd-paint~="botWave"] #gd-library .gd-wave i:not(.gd-you){background:var(--gd-paint-botWave)!important}
+body.gd-on[data-gd-paint~="back"]:not(.gd-wall,.gd-glass) #gd-paper{background:var(--gd-paint-back)!important}
+body.gd-on[data-gd-paint~="line"] :is(#gd-panel,#top-settings-holder .gd-sheet){--gd-rule:var(--line)!important}
+body.gd-on[data-gd-paint~="panel"] :is(#gd-panel,#top-settings-holder .gd-sheet){--cream:var(--gd-paint-panel)}
+body.gd-on[data-gd-paint~="type"] :is(#gd-panel,#gd-library,.gd-sheet){color:var(--gd-type)!important}
