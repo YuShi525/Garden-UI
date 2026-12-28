@@ -542,7 +542,16 @@ function gardenCharacters(el,wide,size,signal){
  const back=document.createElement('button')
  back.type='button';back.textContent='返回列表'
  back.onclick=()=>el.querySelector('#rm_button_characters')?.click()
- panel.querySelector('.gd-band').append(back)
+ const tools=document.createElement('button')
+ tools.type='button';tools.className='gd-gallery-tools'
+ function toolsFirst(active){
+   el.classList.toggle('gd-tools-first',active)
+   tools.textContent=active?'卡片置顶':'管理与筛选'
+   tools.setAttribute('aria-pressed',String(active))
+   el.scrollTop=0
+ }
+ tools.onclick=()=>toolsFirst(!el.classList.contains('gd-tools-first'))
+ panel.querySelector('.gd-band').append(back,tools)
  const stage=document.createElement('aside')
  stage.id='gd-gallery';stage.setAttribute('aria-hidden','true')
  stage.innerHTML=portraitLayers()+'<strong></strong><small></small>'
@@ -690,7 +699,7 @@ function gardenCharacters(el,wide,size,signal){
  function sync(){
    const next=!list.hidden&&getComputedStyle(list).display!=='none'
    if(next!==shown){
-     shown=next;size(false);el.scrollTop=0
+     shown=next;size(false);toolsFirst(false)
      b.classList.toggle('gd-gallery-open',shown)
      release()
    }
@@ -731,7 +740,7 @@ function gardenCharacters(el,wide,size,signal){
  },{signal,passive:true})
  sync()
  const initial=requestAnimationFrame(sync)
- return ()=>{shown=false;release();cancelAnimationFrame(initial);cancelAnimationFrame(frame);mo.disconnect();stage.remove();back.remove();b.classList.remove('gd-gallery-open')}
+ return ()=>{shown=false;release();cancelAnimationFrame(initial);cancelAnimationFrame(frame);mo.disconnect();stage.remove();back.remove();tools.remove();el.classList.remove('gd-tools-first');b.classList.remove('gd-gallery-open')}
 }
 
 // The native tree stays mounted. Hide only branches outside the current section,

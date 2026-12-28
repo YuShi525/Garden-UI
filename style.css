@@ -2032,12 +2032,12 @@ body.gd-on dialog.popup.gd-folio :is(.extensions_info,.secretKeyManager,.chatBac
  body.gd-on #gd-library .gd-summary dl>dt{padding-inline-end:6px}
  body.gd-on #gd-library .gd-summary dl>:nth-child(n+3){border-top:1px solid var(--line)}
 
- /* Match ST's 10px leading inset. Keep card frontends and the native flex sizing intact. */
- body.gd-on.gd-mid-face:not(.documentstyle,.bubblechat,.hideChatAvatars) #chat>.mes[data-gd-head]:not(.editing,.system,.smallSysMes)>.mes_block>.mes_text:not(:has(:not(p,br,em,strong,b,i,u,s,q,blockquote,hr,ol,li,ul,del,small))){
+ /* Balance the native outer gutters even when prose includes extension markup.
+    Leave flex sizing, message children and the editing surface to ST. */
+ body.gd-on #chat>.mes:not(.editing,.smallSysMes,[is_system="true"])>.mes_block>.mes_text{
   padding-inline:0 10px!important;
  }
- /* Reserve the swipe controls' space below the last text instead of along every line. */
- body.gd-on.gd-mid-face:not(.documentstyle,.bubblechat,.hideChatAvatars) #chat>.mes.last_mes[data-gd-head]:not(.editing,.system,.smallSysMes)>.mes_block>.mes_text:not(:empty):not(:has(:not(p,br,em,strong,b,i,u,s,q,blockquote,hr,ol,li,ul,del,small))){
+ body.gd-on #chat>.mes.last_mes:not(.editing,.smallSysMes,[is_system="true"])>.mes_block>.mes_text:not(:empty){
   margin-bottom:calc(12px + var(--swipeCounterHeight,15px) + var(--swipeCounterMargin,5px))
  }
  body.gd-on #sheld #form_sheld{padding:4px 1px max(5px,env(safe-area-inset-bottom,0px))!important}
@@ -2060,25 +2060,31 @@ body.gd-on dialog.popup.gd-folio :is(.extensions_info,.secretKeyManager,.chatBac
  }
  body.gd-on.gd-gallery-open #right-nav-panel.gd-sheet #rm_print_characters_block>.character_select{aspect-ratio:3/4}
 }
+#gd-panel .gd-gallery-tools{display:none}
 /* Above the list in portrait. Short viewports keep the side preview. */
 @media (pointer:coarse) and (max-width:759px) and (orientation:portrait) and (min-height:540px){
  body.gd-on.gd-detail.gd-gallery-open{
-  --gd-w:var(--gallery);--gd-preview-h:clamp(104px,20dvh,200px);
+  --gd-w:var(--gallery);--gd-preview-h:calc((100dvh - 60px) / 2);
   --gallery-top:calc(58px + var(--gd-preview-h))
  }
  body.gd-on.gd-gallery-open #gd-gallery{
   top:54px;bottom:auto;height:var(--gd-preview-h);width:var(--gallery);
-  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;
-  column-gap:4vw;padding-inline:6vw;box-sizing:border-box;text-align:left
+  display:grid;grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto auto;
+  justify-items:center;align-items:center;box-sizing:border-box
  }
  body.gd-on.gd-gallery-open #gd-gallery .gd-portrait{
-  grid-column:1;grid-row:1/3;width:min(37vw,calc(var(--gd-preview-h) * .85));height:var(--gd-preview-h);max-height:none
+  width:min(94%,calc(var(--gd-preview-h) * .8));height:100%;max-height:none
  }
- body.gd-on.gd-gallery-open #gd-gallery strong{align-self:end;margin:0;font-size:clamp(16px,4.6vw,21px)}
- body.gd-on.gd-gallery-open #gd-gallery small{align-self:start;font-size:12px}
- body.gd-on.gd-gallery-open #gd-gallery strong:has(+small:empty){grid-column:2;grid-row:1/3;align-self:center}
- body.gd-on.gd-gallery-open #gd-gallery small:empty{display:none}
+ body.gd-on.gd-gallery-open #gd-gallery strong{
+  margin:0;font-size:clamp(16px,4.6vw,21px);display:block;white-space:nowrap;text-overflow:ellipsis
+ }
+ body.gd-on.gd-gallery-open #gd-gallery small{margin:0 0 5px;font-size:12px}
+ body.gd-on.gd-gallery-open #gd-gallery :is(strong,small):empty{display:none}
+ body.gd-on.gd-gallery-open #gd-panel .gd-band .gd-gallery-tools{display:inline-flex;align-items:center;height:100%;padding:0 4px}
  body.gd-on.gd-gallery-open #right-nav-panel.gd-sheet #rm_print_characters_block{
   grid-template-columns:repeat(2,minmax(0,1fr))!important
+ }
+ body.gd-on.gd-gallery-open #right-nav-panel.gd-sheet:not(.gd-tools-first) #rm_print_characters_block{
+  order:-1;margin-top:0;padding-top:0;border-top:0
  }
 }
