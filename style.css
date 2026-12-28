@@ -2189,3 +2189,70 @@ html.gd-phone-view,html.gd-phone-view>body.gd-on{
 }
 html.gd-phone-view{overflow-y:hidden!important;touch-action:pan-x pan-y}
 html.gd-phone-view>body.gd-on{position:fixed!important;inset-inline:0!important;margin-inline:0!important}
+
+/* 0.25 • Home and typography */
+body.gd-on #gd-bar>small{opacity:1!important;-webkit-text-fill-color:currentColor}
+#gd-library button[data-act=shelves]{display:none}
+html.gd-phone-view body.gd-on #gd-library button[data-act=temp]{display:none!important}
+html.gd-phone-view body.gd-on #gd-library button[data-act=shelves]{display:block}
+html.gd-phone-view body.gd-on #gd-library:not([hidden]):not(.gd-open-shelves){
+ grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:12px;gap:0
+}
+html.gd-phone-view #gd-library:not(.gd-open-shelves) :is(.gd-shelf,h1,.gd-sub){display:none!important}
+html.gd-phone-view #gd-library:not(.gd-open-shelves) .gd-feature{grid-area:1/1;gap:clamp(14px,4dvh,36px)}
+html.gd-phone-view #gd-library:not(.gd-open-shelves) .gd-portrait{width:min(82vw,46dvh,400px);height:min(57dvh,105vw,520px)}
+html.gd-phone-view #gd-library .gd-go{gap:6px;flex:none}
+html.gd-phone-view #gd-library .gd-go button{padding:10px clamp(9px,3.4vw,18px)}
+@media(orientation:landscape){
+ html.gd-phone-view #gd-library.gd-open-shelves .gd-go{gap:4px}
+ html.gd-phone-view #gd-library.gd-open-shelves .gd-go button{padding:7px 6px}
+}
+body.gd-on.gd-modern{--book:"Century Gothic","Avenir Next","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}
+body.gd-on.gd-modern #chat>.mes[data-gd-head]>.mes_block>.ch_name .name_text,
+body.gd-on.gd-modern #gd-library header small,
+body.gd-on.gd-modern #gd-panel .gd-cap{font-family:var(--book)!important}
+body.gd-on.gd-modern #gd-bar #gd-home{letter-spacing:.12em;font-weight:600}
+body.gd-on.gd-blanc{
+ --gd-back:#fff;--gd-backbf:#ffffffbf;--gd-ink:#191919;--gd-type:#191919;--gd-muted:#707070;--gd-secondary:#707070;
+ --gd-gold:#191919;--gd-gold50:#19191950;--gd-hot:#555;--gd-paper:#fff;--gd-paperfa:#fffffffa;--gd-paperf2:#fffffff2;
+ --gd-papere6:#ffffffe6;--gd-paperd9:#ffffffd9;--gd-edge:#dedede;--gd-edge-ui:#ccc;--gd-edge4a:#e2e2e2;
+ --gd-edgeaa:#d6d6d6;--gd-edge60:#ddd;--gd-edge5e:#ddd;--gd-edge73:#dedede;--gd-edge80:#ccc;
+ --gd-field:#f6f6f6;--gd-fieldaa:#f6f6f6aa;--gd-control:#fafafa;--gd-check:#fff;
+ --gd-hover:#f4f4f4;--gd-choice:#eee;--gd-choice-ink:#191919;--gd-lift:#eee;--gd-lift88:#dfdfdf88;
+ --gd-select:#191919;--gd-elevation:0 6px 22px #0000000c
+}
+body.gd-on.gd-blanc:not(.gd-glass) #gd-paper:before,body.gd-on.gd-blanc #gd-paper:after{display:none}
+body.gd-on.gd-blanc.gd-glass:not(.gd-reading-room) #gd-paper{--gd-tint:255,255,255}
+body.gd-on.gd-blanc #gd-library .gd-go button{background:#fff;color:#191919;border:1px solid #191919;border-radius:40px}
+body.gd-on.gd-blanc #gd-library .gd-go button:hover{background:#191919;color:white}
+body.gd-on.gd-blanc #gd-panel,body.gd-on.gd-blanc #gd-library .gd-shelf{box-shadow:var(--gd-elevation)}
+body.gd-on.gd-blanc #gd-library .gd-wave i{background:#aaa}
+body.gd-on.gd-blanc #gd-library .gd-wave i.gd-you{background:#242424}
+body.gd-on.gd-blanc :is(.gd-halo,.gd-dust){filter:grayscale(1)}
+body.gd-on.gd-blanc #send_form:focus-within{box-shadow:none!important;border-color:#555!important}
+body.gd-on[data-gd-texture=pearl]{--gd-strip:linear-gradient(170deg,#e4e3e2,#f3f3f2 55%,#fafafa)}
+body.gd-on[data-gd-texture=mist]{--gd-strip:repeating-linear-gradient(32deg,#ffffff26 0 1px,transparent 1px 4px),repeating-linear-gradient(122deg,#526b8012 0 1px,transparent 1px 3px),linear-gradient(110deg,#c0cdd9,#e1e7ec 64%,#ced9e1)}
+body.gd-on[data-gd-texture=clear]{--gd-strip:linear-gradient(transparent,transparent)}
+body.gd-on #top-settings-holder #WorldInfo.gd-sheet .gd-index button.gd-wi-off,
+body.gd-on #top-settings-holder #WorldInfo.gd-sheet .world_entry.disabledWIEntry textarea[name=comment]{
+ color:var(--gd-secondary)!important;opacity:.68!important;text-decoration:line-through;text-decoration-thickness:1px
+}
+body.gd-on #top-settings-holder #WorldInfo.gd-sheet .gd-index button.gd-wi-off:after{
+ content:'已停用';display:inline-block;font:12px/1.4 var(--book);margin-left:8px;white-space:nowrap;flex:none
+}
+
+/* 暮蓝炭纹 — cool woven highlights on warm charcoal. */
+body.gd-on[data-gd-texture=slate]{
+ --gd-strip:repeating-linear-gradient(118deg,#acc3d20b 0 1px,transparent 1px 4px),repeating-linear-gradient(28deg,#08090b19 0 1px,transparent 1px 3px),linear-gradient(108deg,#262123 8%,#303033 52%,#37434c);
+ --gd-slate-text:#b0c8d6
+}
+body.gd-on[data-gd-texture=slate][data-gd-title-tone=custom]{--gd-slate-text:var(--gd-cn)}
+body.gd-on[data-gd-texture=slate] :is(#gd-panel .gd-band,#gd-panel .gd-art-sample,#gd-library h2,dialog.popup .popup-content>h3:first-child,dialog.popup .popup-content>div>h3:first-child,dialog.popup .extensions_info h3),
+body.gd-on[data-gd-texture=slate] :is(#floatingPrompt,#cfgConfig)>.scrollY::before,
+body.gd-on[data-gd-texture=slate] :is(#character_popup_text,#selectChatPopupHeaderText),
+body.gd-on[data-gd-texture=slate] #logprobsViewer>.logprobs_panel_header,
+body.gd-on[data-gd-texture=slate] :is(#completion_prompt_manager_popup_edit,#completion_prompt_manager_popup_inspect)>h3,
+body.gd-on[data-gd-texture=slate] dialog.popup.gd-folio>.popup-body::before{color:var(--gd-slate-text)!important}
+body.gd-on[data-gd-texture=slate] #gd-library h2 :is(button,.gd-total),
+body.gd-on.gd-full-cap[data-gd-texture=slate] #gd-panel .gd-root-menu>.gd-cap,
+body.gd-on.gd-wide-pages[data-gd-texture=slate] #gd-panel section:not(.gd-root-menu)>.gd-cap{color:#d1dce1!important}

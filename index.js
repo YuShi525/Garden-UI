@@ -5,7 +5,7 @@ let gardenVariant='day'
 const basePrefs={pageHead:true,chatTitle:true,midFace:true,midName:true,roleSize:0,personaSize:0,bookTitle:'SILLY TAVERN',tabIcon:'classic',plainActions:true,softFields:true,menuIcons:false,wideHeader:false,widePages:false,wall:false,width:0,size:0,spacing:0,ink:"#31231e",quote:"#823d45",glass:false,blur:12,wash:68,paper:64,nightcn:'#efd59f',nighten:'#c8af80',quality:'fine',cn:'#782337',en:'#782337',first:true,offscreen:true,rotate:true,release:false,scripts:false}
 const settingsEvent='gd-pref-change',limits={roleSize:[10,36],personaSize:[10,36],width:[40,100],size:[12,32],spacing:[120,300],blur:[0,24],wash:[0,100],paper:[0,100]}
 const profiles={}
-const gardenNames={day:'花园·昼',night:'花园·夜',linen:'花园·素'}
+const gardenNames={day:'花园·昼',night:'花园·夜',linen:'花园·素',blanc:'花园·白'}
 const composerKey='garden-ui:mobile-composer'
 let paired=false
 try{paired=localStorage.getItem(composerKey)==='paired'}catch{}
@@ -13,11 +13,12 @@ for(const variant of Object.keys(gardenNames)){
  const defaults={...basePrefs}
  if(variant==='night')Object.assign(defaults,{ink:'#f4e7cc',quote:'#efd59f',cn:defaults.nightcn,en:defaults.nighten})
  if(variant==='linen')Object.assign(defaults,{ink:'#252420',quote:'#745e40',cn:'#201f1b',en:'#595347'})
+ if(variant==='blanc')Object.assign(defaults,{ink:'#191919',quote:'#555555',cn:'#191919',en:'#191919'})
  const prefs={...defaults}
  const key='garden-ui:preferences:v8:'+variant
  try{
    const old=JSON.parse(localStorage.getItem('garden-ui:preferences'))||{}
-   const saved=JSON.parse(localStorage.getItem(key))||(variant==='linen'?{}:{...old,wall:localStorage.getItem('garden-ui:wallpaper')==='1',...(variant==='night'?{cn:old.nightcn,en:old.nighten}:{})})
+   const saved=JSON.parse(localStorage.getItem(key))||(['linen','blanc'].includes(variant)?{}:{...old,wall:localStorage.getItem('garden-ui:wallpaper')==='1',...(variant==='night'?{cn:old.nightcn,en:old.nighten}:{})})
    for(const k of Object.keys(defaults)){
      const v=saved[k]
      if(k==='tabIcon'){
@@ -185,12 +186,17 @@ const paintFields={
 const sharedLook=['ink','quote','cn','en','roleSize','personaSize','width','size','spacing','wideHeader','widePages','midFace','midName','pageHead','chatTitle','bookTitle','glass','blur','wash','paper','plainActions','softFields','menuIcons']
 const hexColor=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
 const skinKey=k=>'garden-ui:look:v1:'+k
+function validHeader(v){return typeof v==='string'&&v.length<=400000&&/^data:image\/(webp|jpeg);base64,[a-z0-9+/]+=*$/i.test(v)}
 function cleanLook(data){
  const out={}
  for(const k of Object.keys(paintFields))if(hexColor(data?.[k]))out[k]=data[k]
- if(['pink','green','white','custom'].includes(data?.art))out.art=data.art
+ if(['modern','book'].includes(data?.font))out.font=data.font
+ if(['pink','green','white','pearl','mist','slate','clear','custom'].includes(data?.art))out.art=data.art
  if(typeof data?.image==='string'&&data.image.length<=400000&&/^data:image\/(webp|jpeg);base64,[a-z0-9+/]+=*$/i.test(data.image))out.image=data.image
- if(out.art==='custom'&&!out.image)delete out.art
+ if(Array.isArray(data?.images)&&data.images.length<=6&&data.images.every(validHeader))out.images=data.images.slice()
+ if(out.image){out.images=[out.image];delete out.image}
+ if(Number.isInteger(data?.slot)&&data.slot>=0&&data.slot<out.images?.length)out.slot=data.slot
+ if(out.art==='custom'&&!out.images?.length)delete out.art
  return out
 }
 for(const [k,p] of Object.entries(profiles)){
@@ -205,8 +211,10 @@ function paintLook(look){
    else b.style.removeProperty(prop)
  }
  b.dataset.gdPaint=used.join(' ')
- b.dataset.gdTexture=look.art||'auto'
- if(look.art==='custom')b.style.setProperty('--gd-local-image','url("'+look.image+'")')
+ b.dataset.gdTitleTone=prefs.cn===defaults.cn?'auto':'custom'
+ b.classList.toggle('gd-modern',look.font?look.font==='modern':gardenVariant==='blanc')
+ b.dataset.gdTexture=look.art||(gardenVariant==='blanc'?'pearl':'auto')
+ if(look.art==='custom')b.style.setProperty('--gd-local-image','url("'+look.images[look.slot||0]+'")')
  else b.style.removeProperty('--gd-local-image')
 }
 function readTypography(data){
@@ -329,21 +337,43 @@ function preferences(sectionToOpen=''){
    lookSection('标题底图')
    const line=document.createElement('label'),select=document.createElement('select'),preview=document.createElement('div')
    line.className='gd-row gd-pref';select.setAttribute('aria-label','标题底图')
-   for(const [v,label] of [['auto','跟随主题'],['pink','粉色石纹'],['green','绿色石纹'],['white','暖白'],['custom','我的图片']])select.add(new Option(label,v))
-   const sync=()=>{select.options[4].disabled=!look.image;select.value=look.art||'auto'}
+   function sync(){
+     select.replaceChildren()
+     for(const [v,label] of [['auto','跟随主题'],['pink','粉色石纹'],['green','绿色石纹'],['white','暖白'],['pearl','珍珠灰'],['mist','雾蓝织纹'],['slate','暮蓝炭纹'],['clear','透明']])select.add(new Option(label,v))
+     look.images?.forEach((_,i)=>select.add(new Option('我的图片 '+(i+1),String(i))))
+     select.value=look.art==='custom'?String(look.slot||0):look.art||'auto'
+   }
    sync();line.append('底图样式',select);host.append(line)
    preview.className='gd-art-sample';preview.textContent='标题预览';host.append(preview)
-   select.onchange=()=>{if(select.value==='auto')delete look.art;else look.art=select.value;paintLook(look);saveLook()}
-   row('选择本地图片','更换',()=>pickFile('image/png,image/webp,image/jpeg',async file=>{
+   function editArt(fn){
+     const prior={...look}
+     fn()
+     if(!saveLook()){
+       for(const k of Object.keys(look))delete look[k]
+       Object.assign(look,prior)
+     }
+     sync();paintLook(look)
+   }
+   select.onchange=()=>editArt(()=>{
+     if(select.value==='auto')delete look.art
+     else if(/^\d+$/.test(select.value)){look.slot=Number(select.value);look.art='custom'}
+     else look.art=select.value
+   })
+   row('添加本地图片','添加',()=>pickFile('image/png,image/webp,image/jpeg',async file=>{
+     if(look.images?.length>=6)throw Error('每个主题最多保留六张图片，请先移除一张')
      const image=await headerImage(file)
      if(!stillHere())return
-     Object.assign(look,{image,art:'custom'});sync();paintLook(look);saveLook()
+     editArt(()=>{look.images=[...(look.images||[]),image];look.slot=look.images.length-1;look.art='custom'})
    }))
-   row('移除本地图片','清除',()=>{
-     delete look.image;if(look.art==='custom')delete look.art
-     sync();paintLook(look);saveLook()
+   row('移除当前图片','移除',()=>{
+     if(look.art!=='custom')return notify('请先选择一张本地图片')
+     if(confirm('移除当前选中的本地图片？'))editArt(()=>{
+       look.images=look.images.filter((_,i)=>i!==(look.slot||0))
+       delete look.slot
+       if(!look.images.length){delete look.images;delete look.art}
+     })
    })
-   const note=document.createElement('p');note.className='gd-note';note.textContent='建议使用横向图片，按标题区域居中裁切。图片压缩后仅保存在当前浏览器，导出方案会包含图片。';host.append(note)
+   const note=document.createElement('p');note.className='gd-note';note.textContent='每个主题可逐张添加最多六张图片，实际数量取决于浏览器空间。导出方案会包含所有图片。';host.append(note)
  }
  function schemes(){
    lookSection('外观方案')
@@ -367,15 +397,15 @@ function preferences(sectionToOpen=''){
      link.href=url;link.download=gardenNames[variant]+'-外观.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
    })
    row('导入外观方案','选择文件',()=>pickFile('.json,application/json',async file=>{
-     if(file.size>550000)throw Error('方案文件过大')
+     if(file.size>2600000)throw Error('方案文件过大')
      let doc
      try{doc=JSON.parse(await file.text())}catch{throw Error('无法读取外观方案，请选择有效的 JSON 文件')}
      if(doc?.format!=='garden-look-1'||!doc.look||!doc.text)throw Error('请选择花园 UI 导出的外观方案')
      const next=cleanLook(doc.look),text=readTypography(doc.text)
-     if(!Object.keys(text).length||Object.keys(doc.look).some(k=>!Object.hasOwn(next,k)))throw Error('方案颜色或底图格式无效')
-     if(next.image){
-       const [type,bytes]=next.image.split(',')
-       next.image=await headerImage(new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],{type:type.slice(5,-7)}))
+     if(!Object.keys(text).length||Object.keys(doc.look).some(k=>!(k==='image'&&validHeader(doc.look.image))&&!Object.hasOwn(next,k)))throw Error('方案颜色或底图格式无效')
+     for(let i=0;i<(next.images?.length||0);i++){
+       const [type,bytes]=next.images[i].split(',')
+       next.images[i]=await headerImage(new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],{type:type.slice(5,-7)}))
      }
      if(stillHere()&&confirm('将覆盖「'+gardenNames[variant]+'」当前外观。已导出要保留的方案吗？'))replace(next,text)
    }))
@@ -434,6 +464,12 @@ function preferences(sectionToOpen=''){
  panel.querySelector('.gd-cap').lastChild.textContent='PERSONALIZATION'
  panel.querySelector('.gd-band').textContent='个性化'
  host.insertAdjacentHTML('beforeend','<p class="gd-note">正在编辑 · '+themeLabel(gardenNames[gardenVariant]||gardenNames.day)+'</p>')
+ const fontLine=document.createElement('label'),fontSelect=document.createElement('select')
+ fontLine.className='gd-row gd-pref';fontSelect.setAttribute('aria-label','界面字体')
+ for(const [v,label] of [['auto','跟随主题'],['book','经典衬线'],['modern','现代无衬线']])fontSelect.add(new Option(label,v))
+ fontSelect.value=look.font||'auto'
+ fontSelect.onchange=()=>{if(fontSelect.value==='auto')delete look.font;else look.font=fontSelect.value;paintLook(look);saveLook()}
+ fontLine.append('界面字体',fontSelect);host.append(fontLine)
  option('wideHeader','设置页通栏纹理','checkbox','开启后，设置首页的中英文标题共用一张底图，顶部保留窄边。')
  option('widePages','子页通栏纹理','checkbox','同步应用到十个设置子页，独立于设置首页。')
  option('plainActions','简约文字操作栏','checkbox','操作按钮与加号去掉底框，关闭后恢复原样。')
@@ -1407,7 +1443,14 @@ function gardenEditor(i,el,icon){
        x.querySelector('.world_entry_form')?.prepend(fold)
        list.scrollTop=0
      }
+     const stateWatch=new MutationObserver(records=>{
+       for(const {target} of records){
+         const button=nav.children[entries.indexOf(target)]
+         button?.classList.toggle('gd-wi-off',target.classList.contains('disabledWIEntry'))
+       }
+     })
      function rebuild(){
+       stateWatch.disconnect()
        pending=0
        entries=Array.from(list.querySelectorAll('.world_entry'))
        decorate();fold.remove();nav.replaceChildren()
@@ -1417,6 +1460,8 @@ function gardenEditor(i,el,icon){
        }
        for(const item of entries){
          const key=document.createElement('button')
+         key.classList.toggle('gd-wi-off',item.classList.contains('disabledWIEntry'))
+         stateWatch.observe(item,{attributes:true,attributeFilter:['class']})
          key.type='button';key.setAttribute('aria-expanded','false');key.textContent=title(item);key.onclick=()=>{
            if(selected===item)return collapse()
            pick(item)
@@ -1435,7 +1480,7 @@ function gardenEditor(i,el,icon){
        if(key)key.textContent=title(x)
      },{signal})
      queue()
-     cleanup.push(()=>{mo.disconnect();cancelAnimationFrame(pending);nav.remove();fold.remove();for(const [opt,label] of previous)opt.textContent=label;for(const x of entries)x.classList.remove('gd-selected')})
+     cleanup.push(()=>{mo.disconnect();stateWatch.disconnect();cancelAnimationFrame(pending);nav.remove();fold.remove();for(const [opt,label] of previous)opt.textContent=label;for(const x of entries)x.classList.remove('gd-selected')})
    }
  }
  return ()=>{
@@ -1610,7 +1655,7 @@ body > #preloader:has(~ dialog.popup #loader.splash-screen:is([style*="opacity: 
 // Only migrate unmodified 0.19.1 generated CSS. Never replace hand-edited blocks.
 function managedSplash(text,variant){
  if(!text||text==='/* garden-ui:'+variant+' */'||text===gardenSplashCSS(variant))return true
- if(variant==='linen'||!text.includes('/* gd-splash-v1 */'))return false
+ if(['linen','blanc'].includes(variant)||!text.includes('/* gd-splash-v1 */'))return false
  let sum=0
  for(const ch of text)sum=(Math.imul(31,sum)+ch.charCodeAt(0))|0
  return variant==='day'?text.length===3841&&sum===-965524237:text.length===3843&&sum===-582949530
@@ -1747,11 +1792,11 @@ function gardenLibrary(){
  const home=document.createElement('main')
  home.id='gd-library';home.hidden=true;home.setAttribute('aria-label','最近记录')
  home.innerHTML=`
- <section class="gd-shelf"><header><small>RÉCENTS</small><h2>最近阅读 <span class="gd-total"></span><button data-act="batch">多选</button></h2></header>
+ <section id="gd-recent" class="gd-shelf"><header><small>RÉCENTS</small><h2>最近阅读 <span class="gd-total"></span><button data-act="batch">多选</button></h2></header>
  <div class="gd-list"></div><footer><button data-act="original">全部记录与管理　↗</button><button data-act="all" hidden>全选</button><button data-act="review" hidden>查看所选</button></footer></section>
  <section class="gd-feature">${portraitLayers()}
- <h1></h1><small class="gd-sub"></small><div class="gd-go"><button data-act="resume">继续阅读</button><button data-act="cards">角色库</button><button data-act="temp">临时聊天</button></div></section>
- <section class="gd-shelf gd-archive"><header><small>ARCHIVES</small><h2>存档 <button data-act="switch" hidden>切换存档</button></h2></header>
+ <h1></h1><small class="gd-sub"></small><div class="gd-go"><button data-act="resume">继续阅读</button><button data-act="cards">角色库</button><button data-act="temp">临时聊天</button><button data-act="shelves" aria-expanded="false" aria-controls="gd-recent gd-archive">展开</button></div></section>
+ <section id="gd-archive" class="gd-shelf gd-archive"><header><small>ARCHIVES</small><h2>存档 <button data-act="switch" hidden>切换存档</button></h2></header>
  <div class="gd-saves" hidden></div>
  <div class="gd-summary"><dl><dt>楼层</dt><dd></dd><dt>上次</dt><dd></dd><dt>开始</dt><dd></dd><dt>存档</dt><dd></dd></dl>
  <div class="gd-wave" role="img" aria-label="各楼消息长度，玫瑰色为你的发言，金色为角色发言"></div>
@@ -1922,7 +1967,14 @@ function gardenLibrary(){
      flight={avatar:item.avatar,pending}
    },low?1650:1200)
  }
+ const compactHome=matchMedia('(pointer:coarse) and (max-width:1000px)')
+ compactHome.addEventListener('change',()=>{
+   if(home.hidden||!selected)return
+   shelves(false)
+   if(!compactHome.matches&&visible())summary(selected)
+ })
  function summary(item){
+   if(compactHome.matches&&!home.classList.contains('gd-open-shelves'))return
    const id=serial
    if(cache.has(item.stamp)){apply(item,cache.get(item.stamp));return}
    if(!item.file||(!item.avatar&&!item.groupChat))return wave(null,'暂无存档详情')
@@ -2094,6 +2146,14 @@ function gardenLibrary(){
    }
    pick(items.find(r=>r.key===last&&!r.button.hidden)||items[0],true);batchUI()
  }
+ function shelves(open){
+   home.classList.toggle('gd-open-shelves',open)
+   act('shelves').textContent=open?'收起':'展开'
+   act('shelves').setAttribute('aria-expanded',String(open))
+   home.scrollTop=0
+   if(open&&selected&&visible())summary(selected)
+   else if(!open){serial++;clearTimeout(previewTimer);request?.abort()}
+ }
  function syncHome(){
    const next=chat.querySelector(':scope > .welcomePanel')
    if(next!==root){root=next;original=false;cache.clear()}
@@ -2101,6 +2161,7 @@ function gardenLibrary(){
    b.classList.toggle('gd-reading-room',!home.hidden)
    cancelReads();imageRequest?.abort();clearTimeout(photoTimer);cover=''
    if(home.hidden){
+     shelves(false)
      modals.disconnect();stopWorker();art.replaceChildren();cover=''
      if(!root){expanded.clear();items=[];list.replaceChildren();saves.replaceChildren();selected=null;cache.clear();checks.clear();wave();for(const el of excerpt)el.textContent=''}
      return
@@ -2132,6 +2193,7 @@ function gardenLibrary(){
    const key=e.target.closest('[data-act]')?.dataset.act
    if(!key)return
    const item=selected
+   if(key==='shelves'){shelves(!home.classList.contains('gd-open-shelves'));return}
    if(key==='cards'){show(-1);native(8)}
    if(key==='resume'&&item){
      cancelReads()
@@ -2357,9 +2419,15 @@ const linenColors={
  user_mes_blur_tint_color:'222,217,207',bot_mes_blur_tint_color:'249,248,244',
  shadow_color:'0,0,0',border_color:'143,125,94'
 }
+const blancColors={
+ main_text_color:'25,25,25',italics_text_color:'102,102,102',underline_text_color:'40,40,40',
+ quote_text_color:'85,85,85',blur_tint_color:'255,255,255',chat_tint_color:'255,255,255',
+ user_mes_blur_tint_color:'244,244,244',bot_mes_blur_tint_color:'255,255,255',
+ shadow_color:'0,0,0',border_color:'168,168,168'
+}
 function nativeColors(variant){
  return Object.fromEntries(gardenSwatches.map(([key,,,day,night,alpha=1])=>
-   [key,'rgba('+(variant==='linen'?linenColors[key]:variant==='night'?night:day)+','+alpha+')']))
+   [key,'rgba('+(variant==='blanc'?blancColors[key]:variant==='linen'?linenColors[key]:variant==='night'?night:day)+','+alpha+')']))
 }
 function syncNativeColors(c,variant,initial){
  const pu=c.powerUserSettings,marker=pu.custom_css?.trim()
@@ -2389,14 +2457,14 @@ function gardenThemes(){
  if(!pu||!menu)return
  const names=gardenNames
  const isOurs=v=>Object.keys(names).find(k=>names[k]===v)
- let selected=pu.theme||menu.value||names[pu.custom_css?.match(/\/\* garden-ui:(day|night|linen) \*\//)?.[1]],installing='',started=false
+ let selected=pu.theme||menu.value||names[pu.custom_css?.match(/\/\* garden-ui:(day|night|linen|blanc) \*\//)?.[1]],installing='',started=false
  function apply(name,initial=false){
    selected=name
    const next=isOurs(name)
    if(!next){
      gardenVariant=null
      if(active||b.classList.contains('gd-native'))mode(false)
-     b.classList.remove('gd-native','gd-night','gd-linen')
+     b.classList.remove('gd-native','gd-night','gd-linen','gd-blanc','gd-modern')
      $('#gd-boot-style')?.remove()
      return
    }
@@ -2412,6 +2480,7 @@ function gardenThemes(){
    })
    ;({prefs,defaults}=profiles[next])
    b.classList.toggle('gd-night',next==='night')
+   b.classList.toggle('gd-blanc',next==='blanc')
    b.classList.toggle('gd-linen',next==='linen')
    palette()
    if(!active){mode(true);clock()}else gardenTabIcon(true)
