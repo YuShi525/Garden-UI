@@ -190,7 +190,7 @@ const paintFields={
  bar:['顶栏底色','paper'],left:['左侧 · 书名','en'],middle:['中间 · 日期和时间','en'],right:['右侧 · 角色名','en'],menu:['菜单图标','wine'],
  back:['页面底色','back'],shelf:['书房侧栏','paper'],panel:['设置面板','paper'],popup:['弹窗与菜单','paper'],
  type:['界面文字','ink'],muted:['次要文字','muted'],accent:['强调色与操作','wine'],line:['分隔线','edge'],control:['控件底色','control'],hover:['悬停与选中','hover'],
- chat:['阅读区底色','back'],send:['输入框底色','paper'],input:['输入文字','ink'],icons:['输入栏按钮','wine'],divider:['消息分隔花与线','wine'],
+ dock:['手机底栏颜色','#ffffff'],chat:['阅读区底色','back'],send:['输入框底色','paper'],input:['输入文字','ink'],icons:['输入栏按钮','wine'],divider:['消息分隔花与线','wine'],
  role:['角色名字颜色','wine'],persona:['人设名字颜色','wine'],userWave:['书房 · 人设波形','#b66978'],botWave:['书房 · 角色波形','#c6995d']
 }
 const sharedLook=['ink','quote','cn','en','roleSize','personaSize','width','size','spacing','wideHeader','widePages','midFace','midName','pageHead','chatTitle','bookTitle','glass','blur','wash','paper','plainActions','softFields','menuIcons']
@@ -205,6 +205,7 @@ function cleanLook(data){
  const out={}
  for(const k of Object.keys(paintFields))if(hexColor(data?.[k]))out[k]=data[k]
  for(const k of Object.keys(barSizes))if(Number.isInteger(data?.[k])&&data[k]>=10&&data[k]<=28)out[k]=data[k]
+ for(const key of ['pill','dockOn'])if(data?.[key]===true)out[key]=true
  if(data?.dusk===true)out.dusk=true
  for(const [key,def] of Object.entries(duskDefaults)){
    const v=data?.[key]
@@ -226,6 +227,8 @@ for(const [k,p] of Object.entries(profiles)){
  try{p.look=cleanLook(JSON.parse(localStorage.getItem(skinKey(k))))}catch{}
 }
 function paintLook(look){
+ b.classList.toggle('gd-pill',!!look.pill)
+ b.classList.toggle('gd-dock',!!look.dockOn)
  const used=[]
  for(const k of Object.keys(paintFields)){
    const prop='--gd-paint-'+k
@@ -354,12 +357,34 @@ function preferences(sectionToOpen=''){
    const raw=baseValues.get(key)
    return hexColor(raw)?raw:({ink:'#392b25',back:'#fff3ec',paper:'#f4eade',muted:'#755f51',edge:'#bf9d84',wine:'#782337'})[key]||key
  }
+ function colorCode(swatch,name,reset){
+   const code=document.createElement('input')
+   code.type='text';code.spellcheck=false;code.autocomplete='off';code.autocapitalize='off'
+   code.setAttribute('aria-label',name+' 色值')
+   code.value=swatch.value
+   code.onchange=()=>{
+     const raw=code.value.trim().replace(/^#/,'')
+     if(!code.value.trim()&&reset){reset();return}
+     const value='#'+(/^[a-f0-9]{3}$/i.test(raw)?raw.replace(/./g,c=>c+c):raw)
+     if(!hexColor(value)){
+       notify('请输入三位或六位十六进制色值，例如 #fff 或 #82705A',true)
+       if(reset)reset(false)
+       else code.value=swatch.value
+       return
+     }
+     swatch.value=value.toLowerCase()
+     swatch.oninput();swatch.onchange()
+   }
+   code.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();code.blur()}}
+   return code
+ }
  function colors(keys){
    for(const k of keys.split(' ')){
-     const [name,base]=paintFields[k],line=document.createElement('div'),swatch=document.createElement('input'),hex=document.createElement('input'),reset=document.createElement('button')
+     const [name,base]=paintFields[k],line=document.createElement('div'),swatch=document.createElement('input'),reset=document.createElement('button')
      line.className='gd-row gd-pref gd-color-row'
      swatch.type='color';swatch.setAttribute('aria-label',name)
-     hex.type='text';hex.maxLength=7;hex.spellcheck=false;hex.setAttribute('aria-label',name+' 色值')
+     const hex=colorCode(swatch,name,(clear=true)=>clear?update(''):refresh())
+     if(k==='dock')line.classList.add('gd-mobile-composer')
      reset.type='button';reset.textContent='↺';reset.setAttribute('aria-label','恢复'+name)
      function refresh(){
        swatch.value=look[k]||fallback(base);hex.value=look[k]||'';hex.placeholder='跟随'
@@ -371,13 +396,6 @@ function preferences(sectionToOpen=''){
      }
      swatch.oninput=()=>{hex.value=swatch.value;b.style.setProperty('--gd-paint-'+k,swatch.value);b.dataset.gdPaint=Array.from(new Set([...Object.keys(look),k])).join(' ')}
      swatch.onchange=()=>update(swatch.value)
-     hex.onchange=()=>{
-       const v=hex.value.trim().replace(/^#?/,'#')
-       if(v==='#')update('')
-       else if(hexColor(v))update(v)
-       else{notify('请输入六位色值，例如 #82705A',true);refresh();paintLook(look)}
-     }
-     hex.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hex.blur()}}
      reset.onclick=()=>update('');refresh();line.append(name,hex,swatch,reset);host.append(line)
    }
  }
@@ -495,15 +513,23 @@ function preferences(sectionToOpen=''){
  function option(k,name,type='checkbox',note=''){
    const lang=k
 
-   const label=document.createElement('label'),input=document.createElement(type==='select'?'select':'input')
+   const label=document.createElement(type==='color'?'div':'label'),input=document.createElement(type==='select'?'select':'input')
    label.className='gd-row gd-pref';input.dataset.pref=k;input.setAttribute('aria-label',name)
    if(type==='select'){
      for(const [key,text] of (k==='tabIcon'?[['classic','经典 ST'],['st','旧版 ST'],['ss','交叠 SS']]:[['fine','精致'],['balanced','均衡'],['light','轻盈']]))input.add(new Option(text,key))
    }else input.type=type
    if(type==='checkbox')input.checked=prefs[k];else input.value=prefs[k]
    input.onchange=()=>commitPref(k,type==='checkbox'?input.checked:input.value)
-   if(type==='color')input.oninput=()=>{b.style.setProperty('--gd-'+lang+(['ink','quote'].includes(lang)?'-text':''),input.value)}
-   label.append(name,input);host.append(label)
+   if(type==='color'){
+     label.className+=' gd-color-row'
+     const hex=colorCode(input,name)
+     input.oninput=()=>{
+       hex.value=input.value
+       b.style.setProperty('--gd-'+lang+(['ink','quote'].includes(lang)?'-text':''),input.value)
+     }
+     label.append(name,hex,input)
+   }else label.append(name,input)
+   host.append(label)
    if(note){const hint=document.createElement('p');hint.textContent=note;hint.className='gd-note';host.append(hint)}
    return input
  }
@@ -541,14 +567,16 @@ function preferences(sectionToOpen=''){
    }
    mode.onchange=()=>{if(mode.value==='dusk')look.dusk=true;else delete look.dusk;persist()}
    for(const [key,name] of Object.entries(duskLabels)){
-     const field=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output')
      const color=typeof duskDefaults[key]==='string',unit=key==='duskBlur'?' px':'%'
-     field.className=color?'gd-row gd-pref':'gd-slider'
+     const field=document.createElement(color?'div':'label'),input=document.createElement('input')
+     const out=color?colorCode(input,name):document.createElement('output')
+     field.className=color?'gd-row gd-pref gd-color-row':'gd-slider'
      input.type=color?'color':'range';input.setAttribute('aria-label',name)
      if(!color){input.min=0;input.max=key==='duskBlur'?24:100}
      field.append(name,out,input);dark.append(field)
      function display(v){
-       out.textContent=color?v:v+unit
+       if(color){out.value=v;return}
+       out.textContent=v+unit
        input.setAttribute('aria-valuetext',out.textContent)
      }
      inputs.set(key,v=>{input.value=String(v);display(v)})
@@ -623,6 +651,31 @@ function preferences(sectionToOpen=''){
  option('plainActions','简约文字操作栏','checkbox','操作按钮与加号去掉底框，关闭后恢复原样。')
  option('softFields','轻色搜索与下拉框','checkbox','淡底细线标记可选区域，关闭后恢复原样。')
  option('tabIcon','浏览器标签页图标','select')
+ function composerChoice(key,name,phoneOnly=false){
+   const line=document.createElement('label'),control=document.createElement(phoneOnly?'input':'select')
+   line.className='gd-row gd-pref'+(phoneOnly?' gd-mobile-composer':'')
+   control.setAttribute('aria-label',name)
+   if(phoneOnly)control.type='checkbox'
+   else{
+     control.add(new Option('经典','classic'))
+     control.add(new Option('细边圆角','pill'))
+   }
+   function sync(){
+     if(phoneOnly)control.checked=!!look[key]
+     else control.value=look[key]?'pill':'classic'
+   }
+   control.onchange=()=>{
+     const prior=look[key]
+     if(phoneOnly?control.checked:control.value==='pill')look[key]=true
+     else delete look[key]
+     if(!saveLook()){if(prior)look[key]=prior;else delete look[key]}
+     sync();paintLook(look)
+   }
+   sync();line.append(name,control);host.append(line)
+ }
+ composerChoice('pill','输入框样式')
+ composerChoice('dockOn','手机底栏纯色背景',true)
+ colors('dock')
  const mobile=option('mobileComposer','手机输入栏','select')
  mobile.closest('label').classList.add('gd-mobile-composer')
  mobile.replaceChildren(new Option('上下排列','stacked'),new Option('左右并排','paired'))
@@ -679,7 +732,7 @@ function preferences(sectionToOpen=''){
  title.onchange=()=>{title.value=title.value.trim()||defaults.bookTitle;commitPref('bookTitle',title.value)}
  title.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();title.blur()}}
  const cn=option('cn','中文标题','color'),en=option('en','英文标题','color')
- row('恢复标题原色','↺',()=>{for(const input of [cn,en]){const k=input.dataset.pref;input.value=defaults[k];commitPref(k,defaults[k])}})
+ row('恢复标题原色','↺',()=>{for(const input of [cn,en]){const k=input.dataset.pref;input.value=defaults[k];input.oninput();input.onchange()}})
  lookSection('顶栏配色');colors('bar left middle right menu')
  lookSection('顶栏字号')
  for(const [key,label] of Object.entries(barSizes))lookSlider(key,label)

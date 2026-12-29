@@ -2382,3 +2382,30 @@ body.gd-on.gd-blanc.gd-dusk #chat :is(.mes_edit_buttons,.gd-action-tray,.mes_rea
 #gd-panel .gd-dusk-sample q{display:block;color:var(--gd-duskQuote);quotes:'“' '”'}
 body.gd-on.gd-blanc.gd-dusk #chat .gd-action-tray:popover-open{--wine:#191919;--line:#dedede}
 body.gd-on.gd-blanc.gd-dusk #chat>.mes>.mes_block>.ch_name>.mes_edit_buttons>.mes_edit_delete{color:#ffb5ad!important}
+
+/* 1.2.0 · Keep the native rows, attachments and textarea sizing. */
+body.gd-on.gd-pill #sheld #send_form{
+ border:1px solid color-mix(in srgb,var(--gd-ink,#191919) 42%,var(--gd-paper,#fff))!important;
+ border-radius:999px!important;box-shadow:none!important;padding-inline:16px!important
+}
+body.gd-on.gd-pill #sheld #send_form:focus-within{border-color:var(--gd-muted,#777)!important}
+body.gd-on.gd-pill #sheld #send_form:has(#send_textarea:not(:placeholder-shown),#formFiles:not(:empty),#qr--bar:not(:empty)){
+ border-radius:28px!important
+}
+#gd-panel .gd-color-row input[type=text]{cursor:text;min-height:34px;font-variant-numeric:tabular-nums}
+#gd-panel .gd-color-row input[type=text]:focus{outline:1px solid var(--line);border-radius:4px}
+@media (pointer:coarse) and (max-width:759px), (pointer:coarse) and (orientation:landscape) and (max-height:520px) and (max-width:1000px){
+ body.gd-on.gd-pill #sheld #send_form{padding-inline:9px!important}
+ body.gd-on.gd-pill:not(.gd-paired) #sheld #send_form{border-radius:36px!important;padding-inline:14px!important}
+ /* Allow the background to reach both edges without widening the chat column. */
+ html.gd-phone-view body.gd-on.gd-dock #sheld{
+  box-sizing:border-box!important;width:100vw!important;padding-inline:calc((100vw - var(--gdwidth)) / 2)!important
+ }
+ html.gd-phone-view body.gd-on.gd-dock #sheld #form_sheld{
+  position:relative;box-sizing:border-box;padding-block:8px max(8px,env(safe-area-inset-bottom,0px))!important
+ }
+ html.gd-phone-view body.gd-on.gd-dock #sheld #form_sheld::before{
+  content:'';position:absolute;pointer-events:none;z-index:-1;
+  inset:-1px calc((var(--gdwidth) - 100vw) / 2) 0;background:var(--gd-paint-dock,#fff)
+ }
+}
